@@ -77,6 +77,8 @@ export interface ViewPolicy {
   browserPages?: string[];
   /** `tabs = "read"`: it may be told about the window's tabs (abi の tab) */
   tabs?: string;
+  /** `open_tab = true`: OpenTab -- a new tab in a container of its choosing */
+  openTab?: boolean;
   /** `tab_marks = true`: SetTabAttr -- its own mark on a tab, for its own CSS to find */
   tabMarks?: boolean;
   /** `tab_values = true`: SetTabValue -- its own memo on a tab, kept across restarts */

@@ -17,12 +17,12 @@
 
 [wasm]
 file = "src/wasm/tsbvm.wasm"
-sha256 = "8fc81bd9ca80143b81be5247f3082eec4c54948330778b12d986340231538fdf"
-bytes = 324310
+sha256 = "2b816ed6716018af4de551989b05f799c4dd7bdb8ad50d4ba629aa297efe4a6a"
+bytes = 331630
 
 [source]
 repo = "https://github.com/nyanrus/tsubaki"
-commit = "1976e9e"
+commit = "17232f0"
 branch = "shiro/split-ast-runtime"
 path = "tsbvm/"
 
@@ -34,8 +34,14 @@ wasm_opt = "wasm-opt -Oz --enable-bulk-memory --enable-bulk-memory-opt --enable-
 [built_with]
 rustc = "1.94.1"
 wasm_opt = "130"
-built_at = "2026-09-14"
+built_at = "2026-10-08"
 
 # 組んだときに通した試験(tsubaki 側): make test-tsbvm → 23 passed / 3 golden 無し /
 # 11 まだ、make test-two-sheets → 一枚に畳んだ答えと、二枚に分けた答えが同じ、
 # make check-doors → 外へ出る戸は四つとも閉じている
+
+# 0.17.0 で足したもの(tsubaki 側 tests/lang_small_builtins.jl、本物の Julia と一致):
+# something / isnothing / only / ifelse / Set / circshift / tryparse /
+# parse・tryparse の base= / AbstractDict・AbstractVector・AbstractSet /
+# 文字列の反復と `c in "abc"` / split(s, "")。
+# make test-tsbvm → 24 passed / 3 golden 無し / 11 まだ

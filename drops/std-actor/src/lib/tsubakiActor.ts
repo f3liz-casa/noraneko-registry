@@ -391,9 +391,11 @@ export async function runTsubakiActor(
    * 読むだけの drop と、並びに手を入れる drop は、入れる人にとって別のことなので、
    * 段で分けてある(画面に出る一文も別)。段が足りなければ、しない。
    */
-  const mayWriteTabs = (what: string): boolean => {
-    if (policy.tabs === "write") return true;
-    refuse(what, 'tabs = "write"');
+  const mayWriteTabs = (what: string): boolean => mayTabs(what, "write");
+  /** 段は並んでいる順に強い(abi の permissions.tabs.levels)。足りなければ、しない。 */
+  const mayTabs = (what: string, level: "write" | "pin" | "close"): boolean => {
+    if (tabLevel(policy.tabs) >= TAB_LEVELS.indexOf(level)) return true;
+    refuse(what, `tabs = "${level}"`);
     return false;
   };
 
@@ -421,7 +423,7 @@ export async function runTsubakiActor(
       console.warn("[tsubaki-actor] タブを仕舞う / 見せるところで転んだ:", e);
     }
   };
-  if (policy.tabs === "write") {
+  if (tabLevel(policy.tabs) >= TAB_LEVELS.indexOf("write")) {
     // 窓が閉じるときは、返さない。そのときの仕舞われかたは、その窓の姿として
     // SessionStore が持っていくものなので、ここで見せてしまうと「閉じた窓を戻す」が
     // ぜんぶ見える状態で戻ってくる。外されたのか、窓が閉じたのかを、先に知っておく
@@ -717,6 +719,59 @@ export async function runTsubakiActor(
         const tab = tabOf(String(effect.tab ?? ""));
         const gb = browser() as unknown as { selectedTab?: Element } | null;
         if (tab && gb) gb.selectedTab = tab;
+        return;
+      }
+      case "PinTab":
+      case "UnpinTab": {
+        if (!mayTabs(effect.__type, "pin")) return;
+        const tab = tabOf(String(effect.tab ?? ""));
+        const gb = browser() as unknown as { pinTab?: (t: Element) => void; unpinTab?: (t: Element) => void } | null;
+        const fn = effect.__type === "PinTab" ? gb?.pinTab : gb?.unpinTab;
+        if (!tab || !gb || !fn) return;
+        try {
+          fn.call(gb, tab);
+        } catch (e) {
+          console.warn("[tsubaki-actor] タブを固定 / 解除するところで転んだ:", e);
+        }
+        return;
+      }
+      case "CloseTab": {
+        if (!mayTabs("CloseTab", "close")) return;
+        const tab = tabOf(String(effect.tab ?? ""));
+        const gb = browser() as unknown as { removeTab?: (t: Element, o?: object) => void } | null;
+        if (!tab || !gb?.removeTab) return;
+        try {
+          gb.removeTab(tab, { animate: false });
+        } catch (e) {
+          console.warn("[tsubaki-actor] タブを閉じるところで転んだ:", e);
+        }
+        return;
+      }
+      case "OpenTab": {
+        if (!policy.openTab) return refuse("OpenTab", "open_tab");
+        const url = String(effect.url ?? "about:newtab");
+        // 開くのは web のページと、白紙だけ(OpenURL と同じ線に、about:newtab / about:blank を足した)
+        if (!/^https?:\/\//.test(url) && url !== "about:newtab" && url !== "about:blank") return;
+        const id = Math.max(0, Math.trunc(Number(effect.container ?? 0)) || 0);
+        const win = window as unknown as {
+          ContextualIdentityService?: { getPublicIdentityFromId(id: number): unknown };
+        };
+        // 無いコンテナを指されたら、開かない(黙って別のコンテナで開くより、気づける)
+        if (id > 0 && win.ContextualIdentityService && !win.ContextualIdentityService.getPublicIdentityFromId(id)) {
+          console.warn("[tsubaki-actor] OpenTab: そのコンテナは無い:", id);
+          return;
+        }
+        const gb = browser() as unknown as {
+          addTrustedTab?: (url: string, o?: object) => Element;
+          selectedTab?: Element;
+        } | null;
+        if (!gb?.addTrustedTab) return;
+        try {
+          const tab = gb.addTrustedTab(url, { userContextId: id });
+          if (effect.select !== false) gb.selectedTab = tab;
+        } catch (e) {
+          console.warn("[tsubaki-actor] タブを開くところで転んだ:", e);
+        }
         return;
       }
       case "SetWindowValue":
@@ -1078,11 +1133,19 @@ function look(hosts: Element[], selector: string): Element | null {
   return null;
 }
 
+/** abi の permissions.tabs.levels の並び。後ろほど強い */
+const TAB_LEVELS = ["read", "write", "pin", "close"];
+const tabLevel = (level: unknown): number => TAB_LEVELS.indexOf(String(level));
+
 /** A fact only this side can know, by the name the logic asked for. */
 function factOf(field: string): unknown {
   switch (field) {
     case "uuid":
       return crypto.randomUUID();
+    case "today":
+      // 1970-01-01(UTC)から数えた日。端末の日付ではなく UTC なのは、日をまたぐ時刻を
+      // 場所で変えないため(保持期間のような「何日たったか」の数え方に使う)
+      return Math.floor(Date.now() / 86_400_000);
     case "url": {
       // the tab you are looking at when this is a browser window; otherwise this
       // document. "" when it is not a web page -- an about: or a file: URL is

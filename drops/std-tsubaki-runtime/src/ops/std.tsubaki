@@ -421,6 +421,33 @@ struct SelectTab
     tab
 end
 
+# 固定する・閉じる・新しく開く。段は `tabs = "pin"`(固定)と `tabs = "close"`(閉じる)、
+# 開くのは別の宣言 `open_tab = true`。どれも id で指す(いま見ているタブではなく)。
+"そのタブを固定する"
+struct PinTab
+    tab
+end
+
+"そのタブの固定を外す"
+struct UnpinTab
+    tab
+end
+
+"そのタブを閉じる(`tabs = \"close\"`)"
+struct CloseTab
+    tab
+end
+
+"""
+新しいタブを、`container`(userContextId。0 はコンテナなし)で開く。url は web のページと
+about:newtab / about:blank だけ。`select` なら開いたタブを選ぶ。
+"""
+struct OpenTab
+    url
+    container
+    select
+end
+
 # 窓の覚書。タブのものと同じ作法(鍵は殻が長くする)で、置き場所が窓なだけ。
 # 読み戻す鍵は setup() の `window_values` に並べる。
 "この窓に、この drop の覚書を一つ(残るもの)"

@@ -159,6 +159,9 @@ view(s) = Dict("sidebar" => …, "settings" => …)
 | `Prompt(tab, action, value, placeholder)` | 名札のところに、字を打つ欄 ── 宣言 `prompt` |
 | `HideTab(tab)` / `ShowTab(tab)` | タブを仕舞う / また見せる ── 宣言 `tabs = "write"` |
 | `SelectTab(tab)` | そのタブを選ぶ ── 宣言 `tabs = "write"` |
+| `PinTab(tab)` / `UnpinTab(tab)` | タブを固定する / 外す ── 宣言 `tabs = "pin"` |
+| `CloseTab(tab)` | id を指してタブを閉じる ── 宣言 `tabs = "close"`(いま見ているタブを閉じるのは `DoCommand("close-tab")`) |
+| `OpenTab(url, container, select)` | 新しいタブを、コンテナ(userContextId、0 はなし)で開く。url は web のページと `about:newtab` / `about:blank` だけ ── 宣言 `open_tab = true` |
 | `SetWindowValue(key, value)` / `ClearWindowValue(key)` | 窓に、この drop の覚書 ── 宣言 `window_values` |
 | `Log(text)` | console に一行 |
 
@@ -254,6 +257,13 @@ Firefox 自身の覚書を踏むことも、構造的に起きない。
 
 `Prompt` は、打ち終わると `Dict("__type" => action, "tab" => …, "value" => 打たれた字)` で返ってくる。
 Escape で閉じたときは **何も来ない**(打っていた字はどこにも残らないので、届けてもすることが無い)。
+
+段は `read` → `write` → `pin` → `close` の順に強い(上の段は下の段を含む)。固定するのは `pin`、**id を指して閉じる**のは `close`。
+`url` / `container` が要るとき(閉じる前に控える、など)は `current_url = true` も。開いたタブの id は `OpenTab` の答えには
+返らないので、`TabsChanged`(`kind = "open"`)で来た、まだ覚書の無いタブを「いま開いたもの」と見るのが作法(workspaces-next が実物)。
+
+事実を一つ足した: `Ask(["today"], "Today")` で、`Today(today)` が返る ── 1970-01-01(UTC)から数えた日。
+命令は `close-window`(この窓を閉じる)を足した。
 
 ### タブを仕舞う、そして戻ってくるとき
 

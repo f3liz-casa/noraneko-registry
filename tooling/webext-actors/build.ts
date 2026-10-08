@@ -137,6 +137,7 @@ function permissionsOf() {
     prompt: flag("prompt"),
     currentUrl: flag("current_url"),
     openUrl: flag("open_url"),
+    openTab: flag("open_tab"),
     webFrame: flag("web_frame"),
     chromeStyle: flag("chrome_style"),
     ownPrefix: ownPrefix(),

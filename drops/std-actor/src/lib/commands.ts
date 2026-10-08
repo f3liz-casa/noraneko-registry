@@ -21,7 +21,7 @@
 //
 // 入れなかったもの(Floorp の 74 のうち 16): ページを scroll する八つは content の
 // actor が要る(段 7)、workspace の二つと toggle-sidebar と workspaces の設定は
-// Floorp 自身の機能で gecko ではない、そして窓を開け閉めする四つは別の宣言にする。
+// Floorp 自身の機能で gecko ではない、そして窓を開け閉めする四つは別の宣言にする(`close-window` だけ、閉じる側を後から足した -- 開く側はまだ無い)。
 //
 // 呼び先が無い版の Firefox もありうるので、呼ぶのは try の中(tsubakiActor.ts)。
 // 落ちたときは console に一行で、view も他の effect も止めない。
@@ -95,6 +95,7 @@ export const COMMANDS: Record<string, (win: Win) => void> = {
   "open-new-tab": (win) => win.BrowserCommands.openTab(),
   "duplicate-tab": (win) => win.gBrowser.duplicateTab(win.gBrowser.selectedTab),
   "close-tab": (win) => win.gBrowser.removeCurrentTab({ animate: true }),
+  "close-window": (win) => (win.BrowserCommands?.tryToCloseWindow ?? win.BrowserTryToCloseWindow ?? (() => win.close())).call(win.BrowserCommands ?? win),
   "close-other-tabs": (win) => win.gBrowser.removeTabs(win.gBrowser.visibleTabs.filter((t) => t !== win.gBrowser.selectedTab)),
   "close-tabs-to-start": (win) => win.gBrowser.removeTabsToTheStartFrom(win.gBrowser.selectedTab),
   "close-tabs-to-end": (win) => win.gBrowser.removeTabsToTheEndFrom(win.gBrowser.selectedTab),
