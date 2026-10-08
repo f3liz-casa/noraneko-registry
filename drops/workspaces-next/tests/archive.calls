@@ -1,0 +1,52 @@
+# 束の作成・改名・削除・アーカイブ・復元・保持期間・設定(T7 / T9)。
+setup
+
+# 足す(uuid を訊く)→ 返ってきたら、番号の名前で増える
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "Add"}]
+dispatch [{"__type": "BornAdd", "uuid": "00000000-0000-0000-0000-00000000000c"}]
+
+# 改名(ID は変えない)・空の名前は無視・色・コンテナ id(整数だけ)
+dispatch [{"__type": "Rename", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "別名"}}]
+dispatch [{"__type": "Rename", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": ""}}]
+dispatch [{"__type": "Recolor", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "red"}}]
+dispatch [{"__type": "SetContainer", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "3"}}]
+dispatch [{"__type": "SetContainer", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "x"}}]
+
+# T9 削除 → アーカイブへ(定義だけ。今日=5)。既定の束だったら先頭が既定に。タブは閉じず、いまの束に移る
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.today": 5}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "Remove", "ws": "00000000-0000-0000-0000-00000000000a"}]
+# 殻から store の変更が戻ってくる: しごと の束を失ったタブ(t1)は、いまの束(私用)に移る
+dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.store", "value": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000b", "data": [["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000b"]}}]
+# 最後の一つは消せない
+dispatch [{"__type": "Remove", "ws": "00000000-0000-0000-0000-00000000000b"}]
+
+# 復元: 元の ID が空いていれば、そのまま戻る
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000b", "data": [["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.archive": [{"kind": "workspace", "workspace": {"id": "00000000-0000-0000-0000-00000000000a", "name": "仕事", "userContextId": 1, "icon": null}, "at": 5}]}, "tabs": [{"id": "t2", "index": 0, "title": "t2", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "Unarchive", "index": 1}]
+
+# 同じ ID が居れば、新しい ID を訊いて、それで戻る
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.archive": [{"kind": "workspace", "workspace": {"id": "00000000-0000-0000-0000-00000000000a", "name": "仕事", "userContextId": 1, "icon": null}, "at": 5}]}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "Unarchive", "index": 1}]
+dispatch [{"__type": "BornRestore", "uuid": "00000000-0000-0000-0000-00000000000d"}]
+
+# 完全に消すのは、確かめてから(一度目は何も消えない)
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.archive": [{"workspace": {"id": "00000000-0000-0000-0000-00000000000b", "name": "私用"}, "at": 5}]}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "Purge", "index": 1}]
+dispatch [{"__type": "AskPurge", "index": 1}]
+dispatch [{"__type": "Purge", "index": 1}]
+
+# 保持期間: 既定 30 日。29 日目は残り、30 日目に消える(窓の起動時と today の更新時)
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.today": 34, "noraneko.workspaces-next.archive": [{"workspace": {"id": "00000000-0000-0000-0000-00000000000b", "name": "私用"}, "at": 5}]}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.today": 35, "noraneko.workspaces-next.archive": [{"workspace": {"id": "00000000-0000-0000-0000-00000000000b", "name": "私用"}, "at": 5}]}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.settings", "value": {"retention_days": 7}}]
+dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.today", "value": 12}]
+
+# T7 設定: 日数は 1〜365(0 や 366 は通らない)。留まる設定は切り替え。既定に戻せる
+dispatch [{"__type": "SetDays", "__event": {"value": "7"}}]
+dispatch [{"__type": "SetDays", "__event": {"value": "0"}}]
+dispatch [{"__type": "SetDays", "__event": {"value": "366"}}]
+dispatch [{"__type": "SetStay", "__event": {"checked": true}}]
+dispatch [{"__type": "ResetSettings"}]
+dispatch [{"__type": "DismissNotice"}]
+

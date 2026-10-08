@@ -1,0 +1,1049 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# workspaces-next: タブを束にして、切り替えて使う(次の版)。
+# Floorp docs/workspaces/spec-next.md v2.1 と、その Julia モック(workspaces_full.jl)の移し。
+#
+# 住んでいる場所:
+#   束の定義(ストア)  pref noraneko.workspaces-next.store   正本。schemaVersion 2。v4(版なし)も読める
+#   控え(スナップショット) pref ….snapshots                   新しい順に三世代まで
+#   消した束(アーカイブ) pref ….archive
+#   設定               pref ….settings
+#   今日(日数)         pref ….today                         窓が起動で Ask("today") して書く
+#   タブの束・最後の   タブの覚書(ws / last)、Essential の印(essential)
+#   いま開いている束   窓の覚書(ws)
+#
+# モックの Profile/Window を丸ごと持つのではなく、この文書(窓 or 設定の頁)が見えている
+# 事実だけで決める。書いた pref は PrefChanged で両方の文書に戻ってくるので、state は
+# **そこで揃う**(書く側は手元を直さない)。
+#
+# TODO(abi) の一覧(ABI に口が無いもの。口ができたらここに足す):
+#   - ファイルへの控え(<ProfD>/workspaces/store-snapshots/、アトミックな書き込み、デバウンス 1 秒)
+#   - 窓をまたぐこと: 同じ束が開いている窓へフォーカス(T2)/ タブの窓間移動と分割の維持(T6)/
+#     別の窓を閉じてもタブが隠れない(T3)/ 復元のタブをどの窓で開くか
+#   - 設定の頁へ通知(いまは pref の notice を頁の中に出す)
+# 入った口: 今日の日数(Ask("today"))、PinTab / CloseTab(tabs = "close")、OpenTab(open_tab)、
+#   close-window。開いてしまったタブのコンテナは変えられないので、食い違いは Log に出すだけ。
+# 要る runtime: tsubaki の tsbvm のうち、circshift / tryparse / 文字列への `in` と collect / AbstractDict / AbstractVector
+# を持つ版(これを書いた時点で registry が配っている 0.16.0 の wasm には無い。wasm と wasm.toml と
+# std-tsubaki-runtime の版を上げてから、この drop を build する)。
+
+import Style
+
+P_STORE = "noraneko.workspaces-next.store"
+P_SNAPS = "noraneko.workspaces-next.snapshots"
+P_ARCHIVE = "noraneko.workspaces-next.archive"
+P_SETTINGS = "noraneko.workspaces-next.settings"
+P_TODAY = "noraneko.workspaces-next.today"
+P_NOTICE = "noraneko.workspaces-next.notice"
+# 11.x の Workspaces.json を、外の移行器が置いていく口(T8)。ここは読むだけ
+P_IMPORT = "noraneko.workspaces-next.import"
+P_OPEN = "noraneko.workspaces-next.open"
+CLOSE_WINDOW = "close-window"
+KEY = "ws"
+LAST = "last"
+ESS = "essential"
+WKEY = "ws"
+MAX_SNAPSHOTS = 3
+
+# --- setup --------------------------------------------------------------------
+
+setup() = Setup(
+    anchors = [
+        Anchor(name = "bar", at = "toolbar", area = "TabsToolbar", id = "nora-ws2-bar"),
+        Anchor(name = "settings", at = "settings", id = "nora-ws2-settings"),
+        Anchor(name = "menu", at = "menu", menu = "tabContextMenu", id = "nora-ws2-menu"),
+        Anchor(name = "key_next", at = "keyset", id = "nora-ws2-keys-next"),
+        Anchor(name = "key_prev", at = "keyset", id = "nora-ws2-keys-prev")
+    ],
+    prefs_json = [P_STORE, P_SNAPS, P_ARCHIVE, P_SETTINGS, P_TODAY, P_NOTICE, P_IMPORT, P_OPEN],
+    watch = Watch(tabs = ["open", "restore", "close", "select"]),
+    tab_values = [KEY, LAST, ESS],
+    window_values = [WKEY],
+    restore = Restore(hide_unless = KEY)
+)
+
+@kwdef struct AppState
+    tabs = []
+    list = []
+    default_id = ""
+    writable = true
+    snaps = []
+    archive = []
+    settings = Dict()
+    today = 0
+    notice = ""
+    here = ""
+    at_window = false
+    confirm = -1
+    restoring = -1
+    pending = []
+end
+
+STATE = AppState()
+
+# --- 読みかた -------------------------------------------------------------------
+
+id_of(w) = get(w, :id, "")
+name_of(w) = get(w, :name, "")
+ctx_of(w) = get(w, :userContextId, 0)
+color_of(w) = get(w, :color, nothing)
+tab_id(tab) = get(tab, :id, "")
+values_of(tab) = get(tab, :values, Dict())
+ws_of(tab) = get(values_of(tab), KEY, "")
+last_of(tab) = get(values_of(tab), LAST, "")
+hidden_of(tab) = get(tab, :hidden, false) === true
+pinned_of(tab) = get(tab, :pinned, false) === true
+stale_ess(tab) = get(values_of(tab), ESS, "") == "1"
+# Essential = 固定されていて、印がある。所属は持たない(束を切り替えても常に見える)
+is_ess(tab) = pinned_of(tab) && stale_ess(tab)
+
+has_ws(list, ws) = length(filter(w -> id_of(w) == ws, list)) > 0
+
+function find_ws(list, ws)
+    for w in list
+        if id_of(w) == ws
+            return w
+        end
+    end
+    return nothing
+end
+
+function selected_tab(tabs)
+    for tab in tabs
+        if get(tab, :selected, false) === true
+            return tab
+        end
+    end
+    return nothing
+end
+
+function find_tab(tabs, id)
+    for tab in tabs
+        if tab_id(tab) == id
+            return tab
+        end
+    end
+    return nothing
+end
+
+# 殻から来る一覧に、自分が書いたばかりの覚書がまだ乗っていないことがある。覚書だけは重ねる
+# (workspaces 1.x で一度転んだ。見えているか・選ばれているかは、来たほうがいつも本当)
+merge_tab(was, now) = was === nothing ? now : put(now, "values", merge(values_of(was), values_of(now)))
+remember(old, fresh) = [merge_tab(find_tab(old, tab_id(t)), t) for t in fresh]
+
+function last_tab(tabs, ws)
+    for tab in tabs
+        if last_of(tab) == ws && ws_of(tab) == ws
+            return tab
+        end
+    end
+    return nothing
+end
+
+# Essential は数えない。「その束が空か」の判定に使う
+regular_in(tabs, ws) = filter(t -> !is_ess(t) && ws_of(t) == ws, tabs)
+
+"整数の字を読む。読めなければ nothing"
+int_of(v) = isa(v, Number) ? v : tryparse(Int, v)
+
+# --- 設定 -----------------------------------------------------------------------
+
+valid_days(d) = isa(d, Number) && d >= 1 && d <= 365
+stay_of(s) = get(s.settings, :stay_on_last_tab_close, false) === true
+exit_of(s) = get(s.settings, :exit_on_last_tab_close, false) === true
+days_of(s) = valid_days(get(s.settings, :retention_days, 30)) ? get(s.settings, :retention_days, 30) : 30
+
+# --- ストア: 符号化・復号 ---------------------------------------------------------
+
+clean_id(s) = replace(replace(s, "{" => ""), "}" => "")
+"8-4-4-4-12 の 16 進だけ(波括弧は先に落とす)"
+function valid_id(s)
+    if !isa(s, String)
+        return false
+    end
+    parts = split(clean_id(s), "-")
+    sizes = [length(p) for p in parts]
+    return sizes == [8, 4, 4, 4, 12] && all(p -> all(c -> c in "0123456789abcdefABCDEF", collect(p)), parts)
+end
+
+body_of(w) = begin
+    base = Dict("name" => name_of(w), "userContextId" => ctx_of(w), "icon" => get(w, :icon, nothing))
+    color_of(w) === nothing ? base : put(base, "color", color_of(w))
+end
+
+# Map のシリアライズ形式(data: [[id, 本体]])を保つ -- 旧い読み手(ランタイムパッチ、設定の頁)が読める
+encode_store(list, default_id) = Dict(
+    "schemaVersion" => 2,
+    "defaultID" => default_id,
+    "data" => [[id_of(w), body_of(w)] for w in list],
+    "order" => [id_of(w) for w in list]
+)
+
+entry_of(id, w) = Dict(
+    "id" => id, "name" => get(w, :name, ""), "userContextId" => get(w, :userContextId, 0),
+    "icon" => get(w, :icon, nothing), "color" => get(w, :color, nothing)
+)
+
+"""
+v4(schemaVersion なし)も v2 も読める。壊れていれば nothing。
+知らない版の数は、読めるところだけ読んで `writable = false`(書かない -- 将来版との行き来)。
+"""
+function decode_store(raw)
+    if !isa(raw, AbstractDict) || !haskey(raw, :defaultID) || !haskey(raw, :data) || !haskey(raw, :order)
+        return nothing
+    end
+    ver = get(raw, :schemaVersion, 4)
+    if !isa(ver, Number)
+        return nothing
+    end
+    byid = Dict()
+    for pair in get(raw, :data, [])
+        if !isa(pair, AbstractVector) || length(pair) != 2 || !valid_id(first(pair)) || !haskey(last(pair), :name)
+            return nothing
+        end
+        id = clean_id(first(pair))
+        byid = put(byid, id, entry_of(id, last(pair)))
+    end
+    order = [clean_id(i) for i in get(raw, :order, [])]
+    default_id = clean_id(get(raw, :defaultID, ""))
+    if length(order) == 0 || !haskey(byid, default_id) || length(filter(i -> !haskey(byid, i), order)) > 0
+        return nothing
+    end
+    return Dict(
+        "list" => [byid[i] for i in order],
+        "default" => default_id,
+        "writable" => ver == 2 || ver == 4,
+        "v4" => ver == 4
+    )
+end
+
+"""
+Floorp 11.x の Workspaces.json から。開いているタブが使っている ID だけでなく**全部**移す(spec 7.2)。
+TODO(abi): ファイルを読む口が無いので、外の移行器が P_IMPORT に置いたものを読む。
+"""
+function migrate_v11(raw)
+    if !isa(raw, AbstractDict)
+        return nothing
+    end
+    wins = get(raw, :windows, Dict())
+    list = []
+    default_id = ""
+    preferred = ""
+    for wk in keys(wins)
+        win = wins[wk]
+        for k in keys(win)
+            entry = win[k]
+            if k == "preferences"
+                cand = get(entry, :selectedWorkspaceId, get(entry, :defaultWorkspace, ""))
+                if isa(cand, String) && cand != ""
+                    preferred = clean_id(cand)
+                end
+                continue
+            end
+            if !haskey(entry, :id) || !valid_id(get(entry, :id, ""))
+                continue
+            end
+            id = clean_id(get(entry, :id, ""))
+            if has_ws(list, id)
+                continue
+            end
+            list = vcat(list, [entry_of(id, entry)])
+            if get(entry, :defaultWorkspace, false) === true && default_id == ""
+                default_id = id
+            end
+        end
+    end
+    if length(list) == 0
+        return nothing
+    end
+    pick = default_id != "" ? default_id : (has_ws(list, preferred) ? preferred : id_of(first(list)))
+    return Dict("list" => list, "default" => pick, "writable" => true, "v4" => false)
+end
+
+take_snaps(xs) = length(xs) > MAX_SNAPSHOTS ? xs[1:MAX_SNAPSHOTS] : xs
+
+"""
+保存。書くのは pref と控え(三世代まで)。同じ内容なら控えを増やさない(変わらなければ書かない)。
+TODO(abi): 控えはファイル(<ProfD>/workspaces/store-snapshots/)に、一時ファイル→リネームで、
+デバウンス 1 秒つき。いまは pref の中。
+"""
+function commit(s, list, default_id, extra)
+    raw = encode_store(list, default_id)
+    snaps = (length(s.snaps) > 0 && first(s.snaps) == raw) ? s.snaps : take_snaps(vcat([raw], s.snaps))
+    # extra(アーカイブ)を先に書く: 窓が「束が消えた」を知るとき、アーカイブはもう読めている
+    return Step(s, vcat(extra, [SetPref(P_STORE, raw), SetPref(P_SNAPS, snaps)]))
+end
+
+# 読み取り専用のとき(将来版のストア)は、ストアも控えも書かない
+guarded(s, act) = s.writable ? act : Step(s, [])
+
+# --- アーカイブ ------------------------------------------------------------------
+
+at_of(x) = get(x, :at, 0)
+fresh_archive(archive, today, days) = filter(x -> today - at_of(x) < days, archive)
+
+function purge_effects(s)
+    kept = fresh_archive(s.archive, s.today, days_of(s))
+    return (s.at_window && length(kept) != length(s.archive)) ? [SetPref(P_ARCHIVE, kept)] : []
+end
+
+# --- 開く: 束のコンテナで ----------------------------------------------------------
+# 開いたタブの id は、TabOpen の出来事で初めて分かる。だから「この束のタブが来る」と
+# pending に積んでおき、出来事で来た束を持たないタブに、その束を付ける(TabsChanged)。
+
+container_of(s, ws) = begin
+    w = find_ws(s.list, ws)
+    w === nothing ? 0 : ctx_of(w)
+end
+
+open_in(s, ws, url, container, select) = Step(with(s, pending = vcat(s.pending, [ws])), [OpenTab(url, container, select)])
+
+# 開き直せる URL は、OpenTab が受ける形だけ(閉じるのは、これを満たすタブだけにする)
+restorable(tab) = begin
+    url = get(tab, :url, "")
+    startswith(url, "https://") || startswith(url, "http://") || url == "about:newtab" || url == "about:blank"
+end
+
+ref_of(tab) = Dict("url" => get(tab, :url, ""), "container" => get(tab, :container, ""), "pinned" => pinned_of(tab))
+
+# --- 仕舞う / 見せる -------------------------------------------------------------
+
+mine_here(s, tab) = is_ess(tab) || ws_of(tab) == "" || ws_of(tab) == s.here
+set_ws(tabs, ids, ws) = [tab_id(t) in ids ? put(t, "values", put(values_of(t), KEY, ws)) : t for t in tabs]
+set_hidden(tabs, ids, flag) = [tab_id(t) in ids ? put(t, "hidden", flag) : t for t in tabs]
+drop_ess(tabs, ids) = [tab_id(t) in ids ? put(t, "values", put(values_of(t), ESS, "")) : t for t in tabs]
+
+container_mismatch(s, tab) = begin
+    w = find_ws(s.list, s.here)
+    w !== nothing && ctx_of(w) != 0 && get(tab, :container, "") != string(ctx_of(w))
+end
+
+"""
+いまの束に合わせて、変えるものだけ。固定されたタブは本体が仕舞わないので手を出さない。
+`adopt` のときだけ、束を持たないタブ(中身を持つものだけ)をいまの束が引き受ける。
+"""
+function settle(s, adopt)
+    if !s.at_window
+        return Step(s, [])
+    end
+    orphans = adopt ? [tab_id(t) for t in filter(t -> ws_of(t) == "" && !is_ess(t) && get(t, :discarded, false) !== true, s.tabs)] : []
+    # 固定を外された Essential は、ただのタブに戻る(印を落として、束に入る)
+    freed = adopt ? [tab_id(t) for t in filter(t -> stale_ess(t) && !pinned_of(t), s.tabs)] : []
+    owned = drop_ess(set_ws(s.tabs, orphans, s.here), freed)
+    show = [tab_id(t) for t in filter(t -> hidden_of(t) && (mine_here(s, t) || pinned_of(t)), owned)]
+    hide = [tab_id(t) for t in filter(t -> !hidden_of(t) && !mine_here(s, t) && !pinned_of(t), owned)]
+    tabs = set_hidden(set_hidden(owned, show, false), hide, true)
+    # 開いてしまったタブのコンテナは、あとから変えられない(Firefox の制約)。直せるのは、こちらから
+    # 開くとき(open_in)だけ。ここは食い違いを測って Log に出す(T4)
+    seen = [Log("[Workspaces] container mismatch: tab " * tab_id(t) * " is in '" * get(t, :container, "") * "'") for t in filter(t -> container_mismatch(s, t), filter(t -> tab_id(t) in orphans, s.tabs))]
+    return Step(with(s, tabs = tabs), vcat(
+        [SetTabValue(id, KEY, s.here) for id in orphans],
+        [ClearTabValue(id, ESS) for id in freed],
+        [ShowTab(id) for id in show],
+        [HideTab(id) for id in hide],
+        seen
+    ))
+end
+
+with(s; tabs = nothing, list = nothing, default_id = nothing, writable = nothing, snaps = nothing,
+     archive = nothing, settings = nothing, today = nothing, notice = nothing, here = nothing,
+     confirm = nothing, restoring = nothing, pending = nothing) = AppState(
+    tabs = tabs === nothing ? s.tabs : tabs,
+    list = list === nothing ? s.list : list,
+    default_id = default_id === nothing ? s.default_id : default_id,
+    writable = writable === nothing ? s.writable : writable,
+    snaps = snaps === nothing ? s.snaps : snaps,
+    archive = archive === nothing ? s.archive : archive,
+    settings = settings === nothing ? s.settings : settings,
+    today = today === nothing ? s.today : today,
+    notice = notice === nothing ? s.notice : notice,
+    here = here === nothing ? s.here : here,
+    at_window = s.at_window,
+    confirm = confirm === nothing ? s.confirm : confirm,
+    restoring = restoring === nothing ? s.restoring : restoring,
+    pending = pending === nothing ? s.pending : pending
+)
+
+# --- view ---------------------------------------------------------------------
+
+view(s) = Dict(
+    "bar" => bar(s), "settings" => pane(s), "menu" => menu(s),
+    "key_next" => el("key", Dict("combo" => "Alt+Shift+Right", "on:command" => Cycle(1))),
+    "key_prev" => el("key", Dict("combo" => "Alt+Shift+Left", "on:command" => Cycle(-1)))
+)
+
+bar(s) = el("hbox", Dict("style" => Style.bar()), [button(s, w) for w in s.list])
+
+button(s, w) = el("toolbarbutton", Dict(
+    "id" => "nora-ws2-" * id_of(w),
+    "class" => "toolbarbutton-1",
+    "label" => name_of(w),
+    "tooltiptext" => t(:switch),
+    "checked" => id_of(w) == s.here,
+    "style" => Style.button(id_of(w) == s.here),
+    "on:command" => Switch(id_of(w))
+))
+
+# タブの右クリックの一枚: 別の束へ移す行と、Essential の行
+menu(s) = el("menu", Dict("id" => "nora-ws2-move", "label" => t(:move_to)), [
+    el("menupopup", Dict(), vcat(
+        [move_row(w) for w in filter(w -> id_of(w) != s.here, s.list)],
+        [
+            el("menuseparator"),
+            el("menuitem", Dict("id" => "nora-ws2-ess-on", "label" => t(:essential_on), "on:command" => MakeEssential(""))),
+            el("menuitem", Dict("id" => "nora-ws2-ess-off", "label" => t(:essential_off), "on:command" => ReleaseEssential(""))),
+        ]
+    ))
+])
+
+move_row(w) = el("menuitem", Dict(
+    "id" => "nora-ws2-move-" * id_of(w), "label" => name_of(w), "on:command" => Move(id_of(w), "")
+))
+
+pane(s) = el("div", Dict("style" => Style.pane()), vcat(
+    s.notice != "" ? [el("div", Dict("style" => Style.notice()), [
+        el("span", Dict(), [t(:recovered)]),
+        el("button", Dict("on:click" => DismissNotice("")), [t(:dismiss)])
+    ])] : [],
+    s.writable ? [] : [el("div", Dict("style" => Style.notice()), [t(:readonly)])],
+    [row(s, w) for w in s.list],
+    [
+        el("button", Dict("disabled" => !s.writable, "on:click" => Add("")), [t(:add)]),
+        el("p", Dict("style" => Style.hint()), [t(:hint)]),
+        el("div", Dict("style" => Style.section()), [t(:settings)]),
+        el("div", Dict("style" => Style.row()), [
+            el("input", Dict("type" => "checkbox", "checked" => stay_of(s), "on:command" => SetStay(""))),
+            el("span", Dict(), [t(:stay_on_last)])
+        ]),
+        el("div", Dict("style" => Style.row()), [
+            el("input", Dict("type" => "checkbox", "checked" => exit_of(s), "on:command" => SetExit(""))),
+            el("span", Dict(), [t(:exit_on_last)])
+        ]),
+        el("div", Dict("style" => Style.row()), [
+            el("input", Dict("type" => "text", "style" => Style.small_field(), "value" => string(days_of(s)), "on:change" => SetDays(""))),
+            el("span", Dict(), [t(:retention)])
+        ]),
+        el("button", Dict("on:click" => ResetSettings("")), [t(:reset)]),
+        el("div", Dict("style" => Style.section()), [t(:archive)])
+    ],
+    length(s.archive) == 0 ? [el("p", Dict("style" => Style.hint()), [t(:archive_empty)])] : [],
+    [arch_row(s, i) for i in 1:length(s.archive)]
+))
+
+row(s, w) = el("div", Dict("style" => Style.row()), [
+    el("span", Dict("style" => Style.swatch(color_of(w))), []),
+    el("input", Dict("type" => "text", "style" => Style.field(), "value" => name_of(w), "on:change" => Rename(id_of(w), ""))),
+    el("input", Dict("type" => "text", "style" => Style.small_field(), "placeholder" => t(:container), "value" => string(ctx_of(w)), "on:change" => SetContainer(id_of(w), ""))),
+    el("input", Dict("type" => "text", "style" => Style.small_field(), "placeholder" => t(:color), "value" => color_of(w) === nothing ? "" : color_of(w), "on:change" => Recolor(id_of(w), ""))),
+    el("button", Dict("disabled" => length(s.list) <= 1 || !s.writable, "on:click" => Remove(id_of(w))), [t(:remove)])
+])
+
+arch_row(s, i) = el("div", Dict("style" => Style.row()), [
+    el("span", Dict("style" => Style.field()), [name_of(get(s.archive[i], :workspace, Dict()))]),
+    el("button", Dict("on:click" => Unarchive(i)), [t(:restore)]),
+    s.confirm == i ?
+        el("button", Dict("on:click" => Purge(i)), [t(:purge_confirm)]) :
+        el("button", Dict("on:click" => AskPurge(i)), [t(:purge)])
+])
+
+# --- actions ------------------------------------------------------------------
+
+abstract type Action end
+
+struct Switch <: Action
+    ws
+end
+"隣の束へ(順に周回する)。step は +1 / -1"
+struct Cycle <: Action
+    step
+end
+struct Add <: Action
+    at
+end
+struct BornFirst <: Action
+    uuid
+end
+struct BornAdd <: Action
+    uuid
+end
+struct BornRestore <: Action
+    uuid
+end
+struct Rename <: Action
+    ws
+    name
+end
+struct Recolor <: Action
+    ws
+    color
+end
+struct SetContainer <: Action
+    ws
+    value
+end
+struct Move <: Action
+    ws
+    tab
+end
+struct MakeEssential <: Action
+    tab
+end
+struct ReleaseEssential <: Action
+    tab
+end
+struct Remove <: Action
+    ws
+end
+struct Unarchive <: Action
+    index
+end
+struct AskPurge <: Action
+    index
+end
+struct Purge <: Action
+    index
+end
+struct SetStay <: Action
+    value
+end
+struct SetDays <: Action
+    value
+end
+struct SetExit <: Action
+    value
+end
+"今日が何日目か(殻の事実)。窓だけが訊いて、pref に書く"
+struct Today <: Action
+    today
+end
+struct ResetSettings <: Action
+    x
+end
+struct DismissNotice <: Action
+    x
+end
+struct TabsChanged <: Action
+    kind
+    tab
+    tabs
+end
+struct PrefChanged <: Action
+    name
+    value
+end
+
+event_value(a) = get(get(a, :__event, Dict()), :value, "")
+event_tab(a) = get(get(a, :__event, Dict()), :tab, "")
+event_checked(a) = get(get(a, :__event, Dict()), :checked, nothing)
+
+action_of(a) = begin
+    kind = get(a, :__type, "")
+    if kind == "Switch"
+        Switch(get(a, :ws, ""))
+    elseif kind == "Cycle"
+        Cycle(get(a, :step, 1))
+    elseif kind == "Add"
+        Add("")
+    elseif kind == "BornFirst"
+        BornFirst(get(a, :uuid, ""))
+    elseif kind == "BornAdd"
+        BornAdd(get(a, :uuid, ""))
+    elseif kind == "BornRestore"
+        BornRestore(get(a, :uuid, ""))
+    elseif kind == "Rename"
+        Rename(get(a, :ws, ""), event_value(a))
+    elseif kind == "Recolor"
+        Recolor(get(a, :ws, ""), event_value(a))
+    elseif kind == "SetContainer"
+        SetContainer(get(a, :ws, ""), event_value(a))
+    elseif kind == "Move"
+        Move(get(a, :ws, ""), event_tab(a))
+    elseif kind == "MakeEssential"
+        MakeEssential(event_tab(a))
+    elseif kind == "ReleaseEssential"
+        ReleaseEssential(event_tab(a))
+    elseif kind == "Remove"
+        Remove(get(a, :ws, ""))
+    elseif kind == "Unarchive"
+        Unarchive(get(a, :index, -1))
+    elseif kind == "AskPurge"
+        AskPurge(get(a, :index, -1))
+    elseif kind == "Purge"
+        Purge(get(a, :index, -1))
+    elseif kind == "SetStay"
+        SetStay(event_checked(a))
+    elseif kind == "SetDays"
+        SetDays(event_value(a))
+    elseif kind == "SetExit"
+        SetExit(event_checked(a))
+    elseif kind == "Today"
+        Today(get(a, :today, 0))
+    elseif kind == "ResetSettings"
+        ResetSettings("")
+    elseif kind == "DismissNotice"
+        DismissNotice("")
+    elseif kind == "TabsChanged"
+        TabsChanged(get(a, :kind, ""), get(a, :tab, Dict()), get(a, :tabs, []))
+    elseif kind == "PrefChanged"
+        PrefChanged(get(a, :name, ""), get(a, :value, nothing))
+    else
+        error("workspaces-next: no action named " * kind)
+    end
+end
+
+# --- update -------------------------------------------------------------------
+
+struct Step
+    state
+    effects
+end
+
+next_name(list) = string(length(list) + 1)
+
+"いま見ていたタブを、この束の「最後に見ていた」として覚える"
+function keep_last(s, cur)
+    if cur === nothing || ws_of(cur) != s.here || is_ess(cur)
+        return []
+    end
+    stale = filter(t -> tab_id(t) != tab_id(cur) && last_of(t) == s.here, s.tabs)
+    return vcat([ClearTabValue(tab_id(t), LAST) for t in stale], [SetTabValue(tab_id(cur), LAST, s.here)])
+end
+
+function relast(tab, ws, id)
+    if tab_id(tab) == id
+        return put(tab, "values", put(values_of(tab), LAST, ws))
+    elseif last_of(tab) == ws
+        return put(tab, "values", put(values_of(tab), LAST, ""))
+    else
+        return tab
+    end
+end
+
+mark_last(tabs, ws, id) = [relast(t, ws, id) for t in tabs]
+move_one(tabs, id, ws) = [tab_id(t) == id ? put(t, "values", put(put(values_of(t), KEY, ws), LAST, "")) : t for t in tabs]
+set_selected(tabs, id) = [put(t, "selected", tab_id(t) == id) for t in tabs]
+
+"切り替え先で選ぶタブ: いまの束のを選んでいれば、そのまま → 最後に見た → 先頭 → 無ければ新しく開く"
+function pick_tab(s, cur)
+    if cur !== nothing && (ws_of(cur) == s.here || is_ess(cur))
+        return Dict("id" => "", "fresh" => false)
+    end
+    back = last_tab(s.tabs, s.here)
+    if back !== nothing
+        return Dict("id" => tab_id(back), "fresh" => false)
+    end
+    mine = regular_in(s.tabs, s.here)
+    if length(mine) > 0
+        return Dict("id" => tab_id(first(mine)), "fresh" => false)
+    end
+    return Dict("id" => "", "fresh" => true)
+end
+
+function chosen(s, cur)
+    p = pick_tab(s, cur)
+    id = get(p, :id, "")
+    if get(p, :fresh, false) === true
+        return open_in(with(s, tabs = set_selected(s.tabs, "")), s.here, "about:newtab", container_of(s, s.here), true)
+    end
+    if id == ""
+        return Step(s, [])
+    end
+    return Step(with(s, tabs = set_selected(s.tabs, id)), [SelectTab(id)])
+end
+
+"先に選んで、あとで仕舞う(選ばれているタブは本体が仕舞わない)"
+update(s::AppState, a::Switch) = begin
+    if a.ws == s.here || !has_ws(s.list, a.ws) || !s.at_window
+        Step(s, [])
+    else
+        # TODO(abi): settings の focus_existing_window(T2)。他の窓が開いている束を知る口が無い
+        cur = selected_tab(s.tabs)
+        keep = keep_last(s, cur)
+        tabs = cur === nothing ? s.tabs : mark_last(s.tabs, s.here, tab_id(cur))
+        st = with(s, tabs = tabs, here = a.ws)
+        pick = chosen(st, cur)
+        done = settle(pick.state, true)
+        Step(done.state, vcat(keep, [SetWindowValue(WKEY, a.ws)], pick.effects, done.effects))
+    end
+end
+
+"隣の束。周回する"
+function neighbor(list, cur, step)
+    i = findfirst(w -> id_of(w) == cur, list)
+    if i === nothing
+        return cur
+    end
+    return id_of(circshift(list, step > 0 ? -1 : 1)[i])
+end
+
+update(s::AppState, a::Cycle) = update(s, Switch(neighbor(s.list, s.here, a.step)))
+
+# 押したタブを別の束へ。Essential は束を渡らない。見ているタブなら、先に別のタブへ移ってから仕舞う
+update(s::AppState, a::Move) = begin
+    tab = find_tab(s.tabs, a.tab)
+    if a.tab == "" || a.ws == "" || a.ws == s.here || !has_ws(s.list, a.ws) || !s.at_window || tab === nothing || is_ess(tab)
+        Step(s, [])
+    else
+        st = with(s, tabs = move_one(s.tabs, a.tab, a.ws))
+        cur = selected_tab(st.tabs)
+        pick = (cur !== nothing && tab_id(cur) == a.tab) ? chosen(st, cur) : Step(st, [])
+        done = settle(pick.state, true)
+        Step(done.state, vcat([SetTabValue(a.tab, KEY, a.ws), ClearTabValue(a.tab, LAST)], pick.effects, done.effects))
+    end
+end
+
+# Essential = 固定 + 印。固定されていなければ、ここで固定する(PinTab)
+update(s::AppState, a::MakeEssential) = begin
+    tab = find_tab(s.tabs, a.tab)
+    if tab === nothing || is_ess(tab) || !s.at_window
+        Step(s, [])
+    else
+        tabs = [tab_id(t) == a.tab ? put(put(t, "pinned", true), "values", put(put(values_of(t), ESS, "1"), KEY, "")) : t for t in s.tabs]
+        pin = pinned_of(tab) ? [] : [PinTab(a.tab)]
+        Step(with(s, tabs = tabs), vcat(pin, [SetTabValue(a.tab, ESS, "1"), ClearTabValue(a.tab, KEY), ClearTabValue(a.tab, LAST)]))
+    end
+end
+
+update(s::AppState, a::ReleaseEssential) = begin
+    tab = find_tab(s.tabs, a.tab)
+    if tab === nothing || !is_ess(tab) || !s.at_window
+        Step(s, [])
+    else
+        tabs = [tab_id(t) == a.tab ? put(t, "values", put(put(values_of(t), ESS, ""), KEY, s.here)) : t for t in s.tabs]
+        Step(with(s, tabs = tabs), [ClearTabValue(a.tab, ESS), SetTabValue(a.tab, KEY, s.here)])
+    end
+end
+
+# --- 束の作成・改名・削除・復元 ---------------------------------------------------
+
+update(s::AppState, a::Add) = guarded(s, Step(s, [Ask(["uuid"], "BornAdd")]))
+
+update(s::AppState, a::BornAdd) = guarded(s, begin
+    if a.uuid == ""
+        Step(s, [])
+    else
+        commit(s, vcat(s.list, [Dict("id" => a.uuid, "name" => next_name(s.list), "userContextId" => 0, "icon" => nothing, "color" => nothing)]), s.default_id, [])
+    end
+end)
+
+"最初の束(ストアがどこにも無かった)。作るのは窓のほうだけ"
+update(s::AppState, a::BornFirst) = begin
+    if a.uuid == "" || length(s.list) > 0
+        Step(s, [])
+    else
+        w = Dict("id" => a.uuid, "name" => "New Workspace", "userContextId" => 0, "icon" => nothing, "color" => nothing)
+        commit(s, [w], a.uuid, [])
+    end
+end
+
+edit_ws(s, ws, f) = guarded(s, begin
+    if !has_ws(s.list, ws)
+        Step(s, [])
+    else
+        commit(s, [id_of(w) == ws ? f(w) : w for w in s.list], s.default_id, [])
+    end
+end)
+
+update(s::AppState, a::Rename) = a.name == "" ? Step(s, []) : edit_ws(s, a.ws, w -> put(w, "name", a.name))
+
+update(s::AppState, a::Recolor) = edit_ws(s, a.ws, w -> put(w, "color", a.color == "" ? nothing : a.color))
+
+# コンテナ id は 0 以上の整数。読み手(ランタイムパッチ)が使う
+update(s::AppState, a::SetContainer) = begin
+    n = int_of(a.value)
+    n === nothing || n < 0 ? Step(s, []) : edit_ws(s, a.ws, w -> put(w, "userContextId", n))
+end
+
+"""
+消す。定義はアーカイブへ(最後の一つは消せない)。既定の束だったら、先頭が既定になる。
+その中のタブは、ストアの変更を受けた**窓**が、URL を控えて閉じる(store_changed)。
+定義だけ先にここで書く。
+"""
+update(s::AppState, a::Remove) = guarded(s, begin
+    w = find_ws(s.list, a.ws)
+    if length(s.list) <= 1 || w === nothing
+        Step(s, [])
+    else
+        rest = filter(x -> id_of(x) != a.ws, s.list)
+        default_id = s.default_id == a.ws ? id_of(first(rest)) : s.default_id
+        item = Dict("kind" => "workspace", "workspace" => w, "tabs" => [], "at" => s.today)
+        commit(s, rest, default_id, [SetPref(P_ARCHIVE, vcat(s.archive, [item]))])
+    end
+end)
+
+function restore_as(s, index, id)
+    item = s.archive[index]
+    w = get(item, :workspace, Dict())
+    back = put(entry_of(id, w), "id", id)
+    rest = vcat(s.archive[1:index - 1], s.archive[index + 1:length(s.archive)])
+    refs = get(item, :tabs, [])
+    # タブを開くのは窓の仕事(設定の頁には窓のタブが無い)。窓に P_OPEN で頼む。
+    # TODO(abi): 窓が複数あると、どの窓が開くかを決める口が無い(いまは先に受けた窓が開いて、空にする)
+    ask = length(refs) > 0 ? [SetPref(P_OPEN, Dict("ws" => id, "tabs" => refs))] : []
+    done = commit(with(s, restoring = -1), vcat(s.list, [back]), s.default_id, [SetPref(P_ARCHIVE, rest)])
+    return Step(done.state, vcat(done.effects, ask))
+end
+
+update(s::AppState, a::Unarchive) = guarded(s, begin
+    if !isa(a.index, Number) || a.index < 1 || a.index > length(s.archive)
+        Step(s, [])
+    else
+        w = get(s.archive[a.index], :workspace, Dict())
+        # 元の ID が空いていれば元の ID で。同じ ID が居れば新しい ID を訊く
+        has_ws(s.list, id_of(w)) ? Step(with(s, restoring = a.index), [Ask(["uuid"], "BornRestore")]) : restore_as(s, a.index, id_of(w))
+    end
+end)
+
+update(s::AppState, a::BornRestore) = guarded(s, begin
+    if a.uuid == "" || s.restoring < 1 || s.restoring > length(s.archive)
+        Step(s, [])
+    else
+        restore_as(s, s.restoring, a.uuid)
+    end
+end)
+
+# 完全に消すのは、アーカイブの中からだけ。一度目は確かめるだけ
+update(s::AppState, a::AskPurge) = Step(with(s, confirm = a.index), [])
+
+update(s::AppState, a::Purge) = begin
+    if s.confirm != a.index || !isa(a.index, Number) || a.index < 1 || a.index > length(s.archive)
+        Step(with(s, confirm = -1), [])
+    else
+        Step(with(s, confirm = -1), [SetPref(P_ARCHIVE, vcat(s.archive[1:a.index - 1], s.archive[a.index + 1:length(s.archive)]))])
+    end
+end
+
+# --- 設定 -----------------------------------------------------------------------
+
+write_settings(s, d) = Step(s, [SetPref(P_SETTINGS, d)])
+
+update(s::AppState, a::SetStay) = write_settings(s, put(s.settings, "stay_on_last_tab_close", a.value === nothing ? !stay_of(s) : a.value === true))
+
+# 保持期間は 1〜365 日。0(即時消去)は設定できない
+update(s::AppState, a::SetDays) = begin
+    n = int_of(a.value)
+    n === nothing || !valid_days(n) ? Step(s, []) : write_settings(s, put(s.settings, "retention_days", n))
+end
+
+update(s::AppState, a::SetExit) = write_settings(s, put(s.settings, "exit_on_last_tab_close", a.value === nothing ? !exit_of(s) : a.value === true))
+
+update(s::AppState, a::ResetSettings) = write_settings(s, Dict())
+
+update(s::AppState, a::DismissNotice) = Step(s, [SetPref(P_NOTICE, "")])
+
+# 時計: 窓が起動で訊いて、変わっていれば pref に書く(それが PrefChanged で保持期間を回す)
+update(s::AppState, a::Today) = begin
+    if !s.at_window || !isa(a.today, Number) || a.today == s.today
+        Step(s, purge_effects(s))
+    else
+        Step(s, [SetPref(P_TODAY, a.today)])
+    end
+end
+
+# --- pref とタブの出来事 -------------------------------------------------------------
+
+as_list(v) = isa(v, Vector) ? v : []
+
+"""
+復元の頼みを受けた窓が、控えたタブを束のコンテナで開く(背景で)。受けたら空にして、
+ほかの窓が二度開かないようにする。
+"""
+function open_requested(s, req)
+    if !s.at_window || !isa(req, Dict) || !has_ws(s.list, get(req, :ws, ""))
+        return Step(s, [])
+    end
+    ws = get(req, :ws, "")
+    refs = as_list(get(req, :tabs, []))
+    st = with(s, pending = vcat(s.pending, [ws for r in refs]))
+    return Step(st, vcat([OpenTab(get(r, :url, "about:newtab"), int_of(get(r, :container, "")) === nothing ? container_of(s, ws) : int_of(get(r, :container, "")), false) for r in refs], [SetPref(P_OPEN, "")]))
+end
+
+update(s::AppState, a::PrefChanged) = begin
+    if a.name == P_SNAPS
+        Step(with(s, snaps = as_list(a.value)), [])
+    elseif a.name == P_ARCHIVE
+        st = with(s, archive = as_list(a.value), confirm = -1)
+        Step(st, [])
+    elseif a.name == P_SETTINGS
+        st = with(s, settings = isa(a.value, Dict) ? a.value : Dict())
+        Step(st, purge_effects(st))
+    elseif a.name == P_TODAY
+        st = with(s, today = isa(a.value, Number) ? a.value : 0)
+        Step(st, purge_effects(st))
+    elseif a.name == P_NOTICE
+        Step(with(s, notice = a.value == "snapshot" || a.value == "import" || a.value == "fresh" ? a.value : ""), [])
+    elseif a.name == P_OPEN
+        open_requested(s, a.value)
+    elseif a.name == P_STORE
+        store_changed(s, decode_store(a.value))
+    else
+        Step(s, [])
+    end
+end
+
+"ストアが変わった。無くなった束のタブは、いまの束に移す -- 束を失っても、タブは失わない"
+function store_changed(s, dec)
+    if dec === nothing
+        return Step(s, [])
+    end
+    list = get(dec, :list, [])
+    here = has_ws(list, s.here) ? s.here : get(dec, :default, id_of(first(list)))
+    gone = filter(t -> ws_of(t) != "" && !has_ws(list, ws_of(t)), s.tabs)
+    # 消えた束のタブ: 開き直せるものは、URL を控えて閉じる(アーカイブから戻せる)。
+    # 見ている束そのものが消えたときは閉じない(見るタブが無くなる)。開き直せないもの
+    # (about:preferences など)も閉じず、いまの束に移す -- タブは失わない。
+    # TODO(abi): 窓が複数あると、各窓が自分のタブの分だけ P_ARCHIVE を書き足す(読んで書く競合)
+    closable = (s.at_window && here == s.here) ? filter(t -> restorable(t) && !is_ess(t), gone) : []
+    shut = [tab_id(t) for t in closable]
+    lost = [tab_id(t) for t in filter(t -> !(tab_id(t) in shut), gone)]
+    kept = filter(t -> !(tab_id(t) in shut), s.tabs)
+    st = with(set_ws_all(with(s, tabs = kept), lost, here), list = list, default_id = get(dec, :default, ""), writable = get(dec, :writable, true), here = here)
+    moved = [SetTabValue(id, KEY, here) for id in lost]
+    win = (here == s.here || !s.at_window) ? [] : [SetWindowValue(WKEY, here)]
+    done = settle(st, true)
+    return Step(done.state, vcat(archive_refs(s, closable), [CloseTab(id) for id in shut], moved, win, done.effects))
+end
+
+"閉じるタブの URL・コンテナを、その束のアーカイブに足す"
+function archive_refs(s, closable)
+    if length(closable) == 0
+        return []
+    end
+    items = [put(item, "tabs", vcat(as_list(get(item, :tabs, [])), [ref_of(t) for t in filter(t -> ws_of(t) == id_of(get(item, :workspace, Dict())), closable)])) for item in s.archive]
+    return [SetPref(P_ARCHIVE, items)]
+end
+
+set_ws_all(s, ids, ws) = with(s, tabs = set_ws(s.tabs, ids, ws))
+
+"最後のタブを閉じたとき(T5)。none / keep / 移る先の束 id"
+function on_last_closed(s, closing, rest)
+    ws = ws_of(closing)
+    if closing === nothing || is_ess(closing) || ws == "" || ws != s.here || length(regular_in(rest, ws)) > 0
+        return Dict("do" => "none", "ws" => "")
+    end
+    if stay_of(s)
+        return Dict("do" => "keep", "ws" => "")
+    end
+    # 留まる設定が優先(spec §11 の提案)。次が窓を閉じる設定
+    if exit_of(s)
+        return Dict("do" => "exit", "ws" => "")
+    end
+    others = filter(w -> id_of(w) != ws && length(regular_in(rest, id_of(w))) > 0, s.list)
+    return length(others) == 0 ? Dict("do" => "keep", "ws" => "") : Dict("do" => "switch", "ws" => id_of(first(others)))
+end
+
+"""
+殻の一覧に手元の覚書を重ねて、いまの束に合わせて辻褄を合わせる。束を持たないタブを引き受けるのは、
+人がそのタブを選んだときだけ(戻ってくるタブを奪わないため)。
+閉じる(TabClose)は削除の**前**に来るので、一覧には閉じるタブ自身が居る。
+"""
+update(s::AppState, a::TabsChanged) = begin
+    if a.kind == "close" && a.tab !== nothing
+        closing = merge_tab(find_tab(s.tabs, tab_id(a.tab)), a.tab)
+        rest = remember(s.tabs, filter(t -> tab_id(t) != tab_id(a.tab), a.tabs))
+        st = with(s, tabs = rest)
+        act = on_last_closed(st, closing, rest)
+        if get(act, :do, "none") == "keep" && s.at_window
+            opened = open_in(st, s.here, "about:newtab", container_of(s, s.here), true)
+            done = settle(opened.state, false)
+            Step(done.state, vcat(opened.effects, done.effects))
+        elseif get(act, :do, "none") == "exit" && s.at_window
+            Step(st, [DoCommand(CLOSE_WINDOW)])
+        elseif get(act, :do, "none") == "switch" && s.at_window
+            update(st, Switch(get(act, :ws, "")))
+        else
+            done = settle(st, false)
+            Step(done.state, done.effects)
+        end
+    else
+        st0 = with(s, tabs = remember(s.tabs, a.tabs))
+        # こちらから開いたタブ(open_in)が来た: 束を持たない最初のタブに、積んでおいた束を付ける
+        claimed = (a.kind == "open" && a.tab !== nothing && s.at_window && length(s.pending) > 0 && ws_of(find_tab(st0.tabs, tab_id(a.tab))) == "")
+        ws = claimed ? first(s.pending) : ""
+        st = claimed ? with(set_ws_all(st0, [tab_id(a.tab)], ws), pending = s.pending[2:length(s.pending)]) : st0
+        done = settle(st, a.kind == "select")
+        Step(done.state, vcat(claimed ? [SetTabValue(tab_id(a.tab), KEY, ws)] : [], done.effects))
+    end
+end
+
+# --- the doors ----------------------------------------------------------------
+
+at_window_of(facts) = haskey(facts, :window)
+
+"""
+起動。ストアは pref → 最新の有効な控え → 外から置かれた 11.x → 新規、の順。
+v4 のストアは、変換の前に控えを一世代残してから v2 で書き戻す。窓だけが書く(設定の頁は読むだけ)。
+"""
+function start(facts)
+    prefs = get(facts, :prefs, Dict())
+    at_window = at_window_of(facts)
+    raw = get(prefs, P_STORE, nothing)
+    snaps = as_list(get(prefs, P_SNAPS, []))
+    archive = as_list(get(prefs, P_ARCHIVE, []))
+    settings0 = get(prefs, P_SETTINGS, Dict())
+    settings = isa(settings0, Dict) ? settings0 : Dict()
+    today0 = get(prefs, P_TODAY, 0)
+    today = isa(today0, Number) ? today0 : 0
+    notice0 = get(prefs, P_NOTICE, "")
+    notice = isa(notice0, String) ? notice0 : ""
+    was = get(get(facts, :window, Dict()), WKEY, "")
+
+    dec = decode_store(raw)
+    source = "pref"
+    if dec === nothing
+        source = "fresh"
+        for snap in snaps
+            if dec === nothing
+                dec = decode_store(snap)
+                source = dec === nothing ? "fresh" : "snapshot"
+            end
+        end
+    end
+    if dec === nothing
+        dec = migrate_v11(get(prefs, P_IMPORT, nothing))
+        source = dec === nothing ? "fresh" : "import"
+    end
+
+    tabs = get(facts, :tabs, [])
+    if dec === nothing
+        st = AppState(tabs = tabs, snaps = snaps, archive = archive, settings = settings, today = today,
+                      notice = notice, here = was, at_window = at_window)
+        STATE = st
+        # まだ一つも束が無い。作るのは窓のほうだけ(設定の頁も作ると、束が二つできる)
+        return frame(view(st), at_window ? [Ask(["uuid"], "BornFirst")] : [])
+    end
+
+    list = get(dec, :list, [])
+    writable = get(dec, :writable, true)
+    default_id = get(dec, :default, id_of(first(list)))
+    here = has_ws(list, was) ? was : default_id
+    st = AppState(tabs = tabs, list = list, default_id = default_id, writable = writable, snaps = snaps,
+                  archive = archive, settings = settings, today = today, notice = notice, here = here,
+                  at_window = at_window)
+
+    # 書き戻し(窓だけ)。読み取り専用のストアには触れない
+    heal = []
+    if at_window && writable
+        recovered = source != "pref"
+        converting = source == "pref" && get(dec, :v4, false) === true
+        if recovered || converting
+            v2 = encode_store(list, default_id)
+            carried = converting ? take_snaps(vcat([v2], [raw], snaps)) : take_snaps(vcat([v2], snaps))
+            heal = vcat(
+                [SetPref(P_STORE, v2), SetPref(P_SNAPS, carried)],
+                recovered && raw !== nothing ? [Log("[Workspaces] store recovered from " * source), SetPref(P_NOTICE, source)] : []
+            )
+        end
+    end
+
+    done = settle(st, false)
+    STATE = done.state
+    win = (here == was || !at_window) ? [] : [SetWindowValue(WKEY, here)]
+    return frame(view(done.state), vcat(heal, win, done.effects, purge_effects(done.state), at_window ? [Ask(["today"], "Today")] : []))
+end
+
+function dispatch(a)
+    st = update(STATE, action_of(a))
+    STATE = st.state
+    return frame(view(STATE), st.effects)
+end

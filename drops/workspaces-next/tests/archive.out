@@ -1,0 +1,6816 @@
+--- setup
+{
+  "__type": "Setup",
+  "anchors": [
+    {
+      "__type": "Anchor",
+      "name": "bar",
+      "at": "toolbar",
+      "selector": null,
+      "tag": null,
+      "id": "nora-ws2-bar",
+      "area": "TabsToolbar",
+      "menu": null
+    },
+    {
+      "__type": "Anchor",
+      "name": "settings",
+      "at": "settings",
+      "selector": null,
+      "tag": null,
+      "id": "nora-ws2-settings",
+      "area": null,
+      "menu": null
+    },
+    {
+      "__type": "Anchor",
+      "name": "menu",
+      "at": "menu",
+      "selector": null,
+      "tag": null,
+      "id": "nora-ws2-menu",
+      "area": null,
+      "menu": "tabContextMenu"
+    },
+    {
+      "__type": "Anchor",
+      "name": "key_next",
+      "at": "keyset",
+      "selector": null,
+      "tag": null,
+      "id": "nora-ws2-keys-next",
+      "area": null,
+      "menu": null
+    },
+    {
+      "__type": "Anchor",
+      "name": "key_prev",
+      "at": "keyset",
+      "selector": null,
+      "tag": null,
+      "id": "nora-ws2-keys-prev",
+      "area": null,
+      "menu": null
+    }
+  ],
+  "style": null,
+  "prefs": [],
+  "prefs_json": [
+    "noraneko.workspaces-next.store",
+    "noraneko.workspaces-next.snapshots",
+    "noraneko.workspaces-next.archive",
+    "noraneko.workspaces-next.settings",
+    "noraneko.workspaces-next.today",
+    "noraneko.workspaces-next.notice",
+    "noraneko.workspaces-next.import",
+    "noraneko.workspaces-next.open"
+  ],
+  "watch": {
+    "__type": "Watch",
+    "tabs": [
+      "open",
+      "restore",
+      "close",
+      "select"
+    ]
+  },
+  "tab_values": [
+    "ws",
+    "last",
+    "essential"
+  ],
+  "window_values": [
+    "ws"
+  ],
+  "restore": {
+    "__type": "Restore",
+    "marks": [],
+    "hide_unless": "ws"
+  }
+}
+--- start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+{
+  "__type": "Frame",
+  "view": {
+    "bar": {
+      "__type": "VNode",
+      "tag": "hbox",
+      "props": {
+        "style": {
+          "align_items": "center",
+          "gap": {
+            "__type": "Len",
+            "n": 2,
+            "unit": "px"
+          },
+          "padding": [
+            0,
+            {
+              "__type": "Len",
+              "n": 4,
+              "unit": "px"
+            }
+          ]
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000a",
+            "class": "toolbarbutton-1",
+            "label": "仕事",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": true,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": "var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent))",
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000a"
+            }
+          },
+          "kids": []
+        },
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000b",
+            "class": "toolbarbutton-1",
+            "label": "私用",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": false,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": null,
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000b"
+            }
+          },
+          "kids": []
+        }
+      ]
+    },
+    "settings": {
+      "__type": "VNode",
+      "tag": "div",
+      "props": {
+        "style": {
+          "display": "flex",
+          "flex_direction": "column",
+          "gap": {
+            "__type": "Len",
+            "n": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "仕事",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000a"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "私用",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000b"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "disabled": false,
+            "on:click": {
+              "__type": "Add",
+              "at": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "add"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "hint"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "settings"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetStay",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetExit",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "exit_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "value": "30",
+                "on:change": {
+                  "__type": "SetDays",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "retention"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "on:click": {
+              "__type": "ResetSettings",
+              "x": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "reset"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "menu": {
+      "__type": "VNode",
+      "tag": "menu",
+      "props": {
+        "id": "nora-ws2-move",
+        "label": {
+          "__type": "T",
+          "key": "move_to"
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "menupopup",
+          "props": {},
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-move-00000000-0000-0000-0000-00000000000b",
+                "label": "私用",
+                "on:command": {
+                  "__type": "Move",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuseparator",
+              "props": {},
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-on",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_on"
+                },
+                "on:command": {
+                  "__type": "MakeEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-off",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_off"
+                },
+                "on:command": {
+                  "__type": "ReleaseEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            }
+          ]
+        }
+      ]
+    },
+    "key_next": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Right",
+        "on:command": {
+          "__type": "Cycle",
+          "step": 1
+        }
+      },
+      "kids": []
+    },
+    "key_prev": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Left",
+        "on:command": {
+          "__type": "Cycle",
+          "step": -1
+        }
+      },
+      "kids": []
+    }
+  },
+  "effects": [
+    {
+      "__type": "Ask",
+      "fields": [
+        "today"
+      ],
+      "action": "Today"
+    }
+  ]
+}
+--- dispatch [{"__type": "Add"}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "Ask",
+      "fields": [
+        "uuid"
+      ],
+      "action": "BornAdd"
+    }
+  ]
+}
+--- dispatch [{"__type": "BornAdd", "uuid": "00000000-0000-0000-0000-00000000000c"}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.store",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000a",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事",
+              "userContextId": 0,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000c",
+            {
+              "name": "3",
+              "userContextId": 0,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b",
+          "00000000-0000-0000-0000-00000000000c"
+        ]
+      }
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.snapshots",
+      "value": [
+        {
+          "schemaVersion": 2,
+          "defaultID": "00000000-0000-0000-0000-00000000000a",
+          "data": [
+            [
+              "00000000-0000-0000-0000-00000000000a",
+              {
+                "name": "仕事",
+                "userContextId": 0,
+                "icon": null
+              }
+            ],
+            [
+              "00000000-0000-0000-0000-00000000000b",
+              {
+                "name": "私用",
+                "userContextId": 0,
+                "icon": null
+              }
+            ],
+            [
+              "00000000-0000-0000-0000-00000000000c",
+              {
+                "name": "3",
+                "userContextId": 0,
+                "icon": null
+              }
+            ]
+          ],
+          "order": [
+            "00000000-0000-0000-0000-00000000000a",
+            "00000000-0000-0000-0000-00000000000b",
+            "00000000-0000-0000-0000-00000000000c"
+          ]
+        }
+      ]
+    }
+  ]
+}
+--- dispatch [{"__type": "Rename", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "別名"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.store",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000a",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "別名",
+              "userContextId": 0,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      }
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.snapshots",
+      "value": [
+        {
+          "schemaVersion": 2,
+          "defaultID": "00000000-0000-0000-0000-00000000000a",
+          "data": [
+            [
+              "00000000-0000-0000-0000-00000000000a",
+              {
+                "name": "別名",
+                "userContextId": 0,
+                "icon": null
+              }
+            ],
+            [
+              "00000000-0000-0000-0000-00000000000b",
+              {
+                "name": "私用",
+                "userContextId": 0,
+                "icon": null
+              }
+            ]
+          ],
+          "order": [
+            "00000000-0000-0000-0000-00000000000a",
+            "00000000-0000-0000-0000-00000000000b"
+          ]
+        }
+      ]
+    }
+  ]
+}
+--- dispatch [{"__type": "Rename", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": ""}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": []
+}
+--- dispatch [{"__type": "Recolor", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "red"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.store",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000a",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事",
+              "userContextId": 0,
+              "icon": null,
+              "color": "red"
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      }
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.snapshots",
+      "value": [
+        {
+          "schemaVersion": 2,
+          "defaultID": "00000000-0000-0000-0000-00000000000a",
+          "data": [
+            [
+              "00000000-0000-0000-0000-00000000000a",
+              {
+                "name": "仕事",
+                "userContextId": 0,
+                "icon": null,
+                "color": "red"
+              }
+            ],
+            [
+              "00000000-0000-0000-0000-00000000000b",
+              {
+                "name": "私用",
+                "userContextId": 0,
+                "icon": null
+              }
+            ]
+          ],
+          "order": [
+            "00000000-0000-0000-0000-00000000000a",
+            "00000000-0000-0000-0000-00000000000b"
+          ]
+        }
+      ]
+    }
+  ]
+}
+--- dispatch [{"__type": "SetContainer", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "3"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.store",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000a",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事",
+              "userContextId": 3,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      }
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.snapshots",
+      "value": [
+        {
+          "schemaVersion": 2,
+          "defaultID": "00000000-0000-0000-0000-00000000000a",
+          "data": [
+            [
+              "00000000-0000-0000-0000-00000000000a",
+              {
+                "name": "仕事",
+                "userContextId": 3,
+                "icon": null
+              }
+            ],
+            [
+              "00000000-0000-0000-0000-00000000000b",
+              {
+                "name": "私用",
+                "userContextId": 0,
+                "icon": null
+              }
+            ]
+          ],
+          "order": [
+            "00000000-0000-0000-0000-00000000000a",
+            "00000000-0000-0000-0000-00000000000b"
+          ]
+        }
+      ]
+    }
+  ]
+}
+--- dispatch [{"__type": "SetContainer", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "x"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": []
+}
+--- start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.today": 5}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "Ask",
+      "fields": [
+        "today"
+      ],
+      "action": "Today"
+    }
+  ]
+}
+--- dispatch [{"__type": "Remove", "ws": "00000000-0000-0000-0000-00000000000a"}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.archive",
+      "value": [
+        {
+          "kind": "workspace",
+          "workspace": {
+            "id": "00000000-0000-0000-0000-00000000000a",
+            "name": "仕事",
+            "userContextId": 0,
+            "icon": null,
+            "color": null
+          },
+          "tabs": [],
+          "at": 5
+        }
+      ]
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.store",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000b",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      }
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.snapshots",
+      "value": [
+        {
+          "schemaVersion": 2,
+          "defaultID": "00000000-0000-0000-0000-00000000000b",
+          "data": [
+            [
+              "00000000-0000-0000-0000-00000000000b",
+              {
+                "name": "私用",
+                "userContextId": 0,
+                "icon": null
+              }
+            ]
+          ],
+          "order": [
+            "00000000-0000-0000-0000-00000000000b"
+          ]
+        }
+      ]
+    }
+  ]
+}
+--- dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.store", "value": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000b", "data": [["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000b"]}}]
+{
+  "__type": "Frame",
+  "view": {
+    "bar": {
+      "__type": "VNode",
+      "tag": "hbox",
+      "props": {
+        "style": {
+          "align_items": "center",
+          "gap": {
+            "__type": "Len",
+            "n": 2,
+            "unit": "px"
+          },
+          "padding": [
+            0,
+            {
+              "__type": "Len",
+              "n": 4,
+              "unit": "px"
+            }
+          ]
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000b",
+            "class": "toolbarbutton-1",
+            "label": "私用",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": true,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": "var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent))",
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000b"
+            }
+          },
+          "kids": []
+        }
+      ]
+    },
+    "settings": {
+      "__type": "VNode",
+      "tag": "div",
+      "props": {
+        "style": {
+          "display": "flex",
+          "flex_direction": "column",
+          "gap": {
+            "__type": "Len",
+            "n": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "私用",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": true,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000b"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "disabled": false,
+            "on:click": {
+              "__type": "Add",
+              "at": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "add"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "hint"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "settings"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetStay",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetExit",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "exit_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "value": "30",
+                "on:change": {
+                  "__type": "SetDays",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "retention"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "on:click": {
+              "__type": "ResetSettings",
+              "x": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "reset"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "menu": {
+      "__type": "VNode",
+      "tag": "menu",
+      "props": {
+        "id": "nora-ws2-move",
+        "label": {
+          "__type": "T",
+          "key": "move_to"
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "menupopup",
+          "props": {},
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "menuseparator",
+              "props": {},
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-on",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_on"
+                },
+                "on:command": {
+                  "__type": "MakeEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-off",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_off"
+                },
+                "on:command": {
+                  "__type": "ReleaseEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            }
+          ]
+        }
+      ]
+    },
+    "key_next": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Right",
+        "on:command": {
+          "__type": "Cycle",
+          "step": 1
+        }
+      },
+      "kids": []
+    },
+    "key_prev": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Left",
+        "on:command": {
+          "__type": "Cycle",
+          "step": -1
+        }
+      },
+      "kids": []
+    }
+  },
+  "effects": [
+    {
+      "__type": "SetTabValue",
+      "tab": "t1",
+      "key": "ws",
+      "value": "00000000-0000-0000-0000-00000000000b"
+    },
+    {
+      "__type": "SetWindowValue",
+      "key": "ws",
+      "value": "00000000-0000-0000-0000-00000000000b"
+    },
+    {
+      "__type": "ShowTab",
+      "tab": "t2"
+    }
+  ]
+}
+--- dispatch [{"__type": "Remove", "ws": "00000000-0000-0000-0000-00000000000b"}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": []
+}
+--- start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000b", "data": [["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.archive": [{"kind": "workspace", "workspace": {"id": "00000000-0000-0000-0000-00000000000a", "name": "仕事", "userContextId": 1, "icon": null}, "at": 5}]}, "tabs": [{"id": "t2", "index": 0, "title": "t2", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+{
+  "__type": "Frame",
+  "view": {
+    "bar": {
+      "__type": "VNode",
+      "tag": "hbox",
+      "props": {
+        "style": {
+          "align_items": "center",
+          "gap": {
+            "__type": "Len",
+            "n": 2,
+            "unit": "px"
+          },
+          "padding": [
+            0,
+            {
+              "__type": "Len",
+              "n": 4,
+              "unit": "px"
+            }
+          ]
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000b",
+            "class": "toolbarbutton-1",
+            "label": "私用",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": true,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": "var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent))",
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000b"
+            }
+          },
+          "kids": []
+        }
+      ]
+    },
+    "settings": {
+      "__type": "VNode",
+      "tag": "div",
+      "props": {
+        "style": {
+          "display": "flex",
+          "flex_direction": "column",
+          "gap": {
+            "__type": "Len",
+            "n": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "私用",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": true,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000b"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "disabled": false,
+            "on:click": {
+              "__type": "Add",
+              "at": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "add"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "hint"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "settings"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetStay",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetExit",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "exit_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "value": "30",
+                "on:change": {
+                  "__type": "SetDays",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "retention"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "on:click": {
+              "__type": "ResetSettings",
+              "x": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "reset"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                }
+              },
+              "kids": [
+                "仕事"
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "Unarchive",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "restore"
+                }
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "AskPurge",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "purge"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "menu": {
+      "__type": "VNode",
+      "tag": "menu",
+      "props": {
+        "id": "nora-ws2-move",
+        "label": {
+          "__type": "T",
+          "key": "move_to"
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "menupopup",
+          "props": {},
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "menuseparator",
+              "props": {},
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-on",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_on"
+                },
+                "on:command": {
+                  "__type": "MakeEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-off",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_off"
+                },
+                "on:command": {
+                  "__type": "ReleaseEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            }
+          ]
+        }
+      ]
+    },
+    "key_next": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Right",
+        "on:command": {
+          "__type": "Cycle",
+          "step": 1
+        }
+      },
+      "kids": []
+    },
+    "key_prev": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Left",
+        "on:command": {
+          "__type": "Cycle",
+          "step": -1
+        }
+      },
+      "kids": []
+    }
+  },
+  "effects": [
+    {
+      "__type": "SetWindowValue",
+      "key": "ws",
+      "value": "00000000-0000-0000-0000-00000000000b"
+    },
+    {
+      "__type": "Ask",
+      "fields": [
+        "today"
+      ],
+      "action": "Today"
+    }
+  ]
+}
+--- dispatch [{"__type": "Unarchive", "index": 1}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.archive",
+      "value": []
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.store",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000b",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事",
+              "userContextId": 1,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000b",
+          "00000000-0000-0000-0000-00000000000a"
+        ]
+      }
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.snapshots",
+      "value": [
+        {
+          "schemaVersion": 2,
+          "defaultID": "00000000-0000-0000-0000-00000000000b",
+          "data": [
+            [
+              "00000000-0000-0000-0000-00000000000b",
+              {
+                "name": "私用",
+                "userContextId": 0,
+                "icon": null
+              }
+            ],
+            [
+              "00000000-0000-0000-0000-00000000000a",
+              {
+                "name": "仕事",
+                "userContextId": 1,
+                "icon": null
+              }
+            ]
+          ],
+          "order": [
+            "00000000-0000-0000-0000-00000000000b",
+            "00000000-0000-0000-0000-00000000000a"
+          ]
+        }
+      ]
+    }
+  ]
+}
+--- start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.archive": [{"kind": "workspace", "workspace": {"id": "00000000-0000-0000-0000-00000000000a", "name": "仕事", "userContextId": 1, "icon": null}, "at": 5}]}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+{
+  "__type": "Frame",
+  "view": {
+    "bar": {
+      "__type": "VNode",
+      "tag": "hbox",
+      "props": {
+        "style": {
+          "align_items": "center",
+          "gap": {
+            "__type": "Len",
+            "n": 2,
+            "unit": "px"
+          },
+          "padding": [
+            0,
+            {
+              "__type": "Len",
+              "n": 4,
+              "unit": "px"
+            }
+          ]
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000a",
+            "class": "toolbarbutton-1",
+            "label": "仕事",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": true,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": "var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent))",
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000a"
+            }
+          },
+          "kids": []
+        },
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000b",
+            "class": "toolbarbutton-1",
+            "label": "私用",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": false,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": null,
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000b"
+            }
+          },
+          "kids": []
+        }
+      ]
+    },
+    "settings": {
+      "__type": "VNode",
+      "tag": "div",
+      "props": {
+        "style": {
+          "display": "flex",
+          "flex_direction": "column",
+          "gap": {
+            "__type": "Len",
+            "n": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "仕事",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000a"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "私用",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000b"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "disabled": false,
+            "on:click": {
+              "__type": "Add",
+              "at": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "add"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "hint"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "settings"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetStay",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetExit",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "exit_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "value": "30",
+                "on:change": {
+                  "__type": "SetDays",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "retention"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "on:click": {
+              "__type": "ResetSettings",
+              "x": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "reset"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                }
+              },
+              "kids": [
+                "仕事"
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "Unarchive",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "restore"
+                }
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "AskPurge",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "purge"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "menu": {
+      "__type": "VNode",
+      "tag": "menu",
+      "props": {
+        "id": "nora-ws2-move",
+        "label": {
+          "__type": "T",
+          "key": "move_to"
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "menupopup",
+          "props": {},
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-move-00000000-0000-0000-0000-00000000000b",
+                "label": "私用",
+                "on:command": {
+                  "__type": "Move",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuseparator",
+              "props": {},
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-on",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_on"
+                },
+                "on:command": {
+                  "__type": "MakeEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-off",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_off"
+                },
+                "on:command": {
+                  "__type": "ReleaseEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            }
+          ]
+        }
+      ]
+    },
+    "key_next": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Right",
+        "on:command": {
+          "__type": "Cycle",
+          "step": 1
+        }
+      },
+      "kids": []
+    },
+    "key_prev": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Left",
+        "on:command": {
+          "__type": "Cycle",
+          "step": -1
+        }
+      },
+      "kids": []
+    }
+  },
+  "effects": [
+    {
+      "__type": "Ask",
+      "fields": [
+        "today"
+      ],
+      "action": "Today"
+    }
+  ]
+}
+--- dispatch [{"__type": "Unarchive", "index": 1}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "Ask",
+      "fields": [
+        "uuid"
+      ],
+      "action": "BornRestore"
+    }
+  ]
+}
+--- dispatch [{"__type": "BornRestore", "uuid": "00000000-0000-0000-0000-00000000000d"}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.archive",
+      "value": []
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.store",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000a",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事",
+              "userContextId": 0,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000d",
+            {
+              "name": "仕事",
+              "userContextId": 1,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b",
+          "00000000-0000-0000-0000-00000000000d"
+        ]
+      }
+    },
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.snapshots",
+      "value": [
+        {
+          "schemaVersion": 2,
+          "defaultID": "00000000-0000-0000-0000-00000000000a",
+          "data": [
+            [
+              "00000000-0000-0000-0000-00000000000a",
+              {
+                "name": "仕事",
+                "userContextId": 0,
+                "icon": null
+              }
+            ],
+            [
+              "00000000-0000-0000-0000-00000000000b",
+              {
+                "name": "私用",
+                "userContextId": 0,
+                "icon": null
+              }
+            ],
+            [
+              "00000000-0000-0000-0000-00000000000d",
+              {
+                "name": "仕事",
+                "userContextId": 1,
+                "icon": null
+              }
+            ]
+          ],
+          "order": [
+            "00000000-0000-0000-0000-00000000000a",
+            "00000000-0000-0000-0000-00000000000b",
+            "00000000-0000-0000-0000-00000000000d"
+          ]
+        }
+      ]
+    }
+  ]
+}
+--- start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.archive": [{"workspace": {"id": "00000000-0000-0000-0000-00000000000b", "name": "私用"}, "at": 5}]}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+{
+  "__type": "Frame",
+  "view": {
+    "bar": {
+      "__type": "VNode",
+      "tag": "hbox",
+      "props": {
+        "style": {
+          "align_items": "center",
+          "gap": {
+            "__type": "Len",
+            "n": 2,
+            "unit": "px"
+          },
+          "padding": [
+            0,
+            {
+              "__type": "Len",
+              "n": 4,
+              "unit": "px"
+            }
+          ]
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000a",
+            "class": "toolbarbutton-1",
+            "label": "仕事",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": true,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": "var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent))",
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000a"
+            }
+          },
+          "kids": []
+        },
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000b",
+            "class": "toolbarbutton-1",
+            "label": "私用",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": false,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": null,
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000b"
+            }
+          },
+          "kids": []
+        }
+      ]
+    },
+    "settings": {
+      "__type": "VNode",
+      "tag": "div",
+      "props": {
+        "style": {
+          "display": "flex",
+          "flex_direction": "column",
+          "gap": {
+            "__type": "Len",
+            "n": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "仕事",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000a"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "私用",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000b"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "disabled": false,
+            "on:click": {
+              "__type": "Add",
+              "at": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "add"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "hint"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "settings"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetStay",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetExit",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "exit_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "value": "30",
+                "on:change": {
+                  "__type": "SetDays",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "retention"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "on:click": {
+              "__type": "ResetSettings",
+              "x": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "reset"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                }
+              },
+              "kids": [
+                "私用"
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "Unarchive",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "restore"
+                }
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "AskPurge",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "purge"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "menu": {
+      "__type": "VNode",
+      "tag": "menu",
+      "props": {
+        "id": "nora-ws2-move",
+        "label": {
+          "__type": "T",
+          "key": "move_to"
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "menupopup",
+          "props": {},
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-move-00000000-0000-0000-0000-00000000000b",
+                "label": "私用",
+                "on:command": {
+                  "__type": "Move",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuseparator",
+              "props": {},
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-on",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_on"
+                },
+                "on:command": {
+                  "__type": "MakeEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-off",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_off"
+                },
+                "on:command": {
+                  "__type": "ReleaseEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            }
+          ]
+        }
+      ]
+    },
+    "key_next": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Right",
+        "on:command": {
+          "__type": "Cycle",
+          "step": 1
+        }
+      },
+      "kids": []
+    },
+    "key_prev": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Left",
+        "on:command": {
+          "__type": "Cycle",
+          "step": -1
+        }
+      },
+      "kids": []
+    }
+  },
+  "effects": [
+    {
+      "__type": "Ask",
+      "fields": [
+        "today"
+      ],
+      "action": "Today"
+    }
+  ]
+}
+--- dispatch [{"__type": "Purge", "index": 1}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": []
+}
+--- dispatch [{"__type": "AskPurge", "index": 1}]
+{
+  "__type": "Frame",
+  "view": {
+    "bar": {
+      "__type": "VNode",
+      "tag": "hbox",
+      "props": {
+        "style": {
+          "align_items": "center",
+          "gap": {
+            "__type": "Len",
+            "n": 2,
+            "unit": "px"
+          },
+          "padding": [
+            0,
+            {
+              "__type": "Len",
+              "n": 4,
+              "unit": "px"
+            }
+          ]
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000a",
+            "class": "toolbarbutton-1",
+            "label": "仕事",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": true,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": "var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent))",
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000a"
+            }
+          },
+          "kids": []
+        },
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000b",
+            "class": "toolbarbutton-1",
+            "label": "私用",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": false,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": null,
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000b"
+            }
+          },
+          "kids": []
+        }
+      ]
+    },
+    "settings": {
+      "__type": "VNode",
+      "tag": "div",
+      "props": {
+        "style": {
+          "display": "flex",
+          "flex_direction": "column",
+          "gap": {
+            "__type": "Len",
+            "n": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "仕事",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000a"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "私用",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000b"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "disabled": false,
+            "on:click": {
+              "__type": "Add",
+              "at": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "add"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "hint"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "settings"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetStay",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetExit",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "exit_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "value": "30",
+                "on:change": {
+                  "__type": "SetDays",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "retention"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "on:click": {
+              "__type": "ResetSettings",
+              "x": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "reset"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                }
+              },
+              "kids": [
+                "私用"
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "Unarchive",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "restore"
+                }
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "Purge",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "purge_confirm"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "menu": {
+      "__type": "VNode",
+      "tag": "menu",
+      "props": {
+        "id": "nora-ws2-move",
+        "label": {
+          "__type": "T",
+          "key": "move_to"
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "menupopup",
+          "props": {},
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-move-00000000-0000-0000-0000-00000000000b",
+                "label": "私用",
+                "on:command": {
+                  "__type": "Move",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuseparator",
+              "props": {},
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-on",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_on"
+                },
+                "on:command": {
+                  "__type": "MakeEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-off",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_off"
+                },
+                "on:command": {
+                  "__type": "ReleaseEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            }
+          ]
+        }
+      ]
+    },
+    "key_next": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Right",
+        "on:command": {
+          "__type": "Cycle",
+          "step": 1
+        }
+      },
+      "kids": []
+    },
+    "key_prev": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Left",
+        "on:command": {
+          "__type": "Cycle",
+          "step": -1
+        }
+      },
+      "kids": []
+    }
+  },
+  "effects": []
+}
+--- dispatch [{"__type": "Purge", "index": 1}]
+{
+  "__type": "Frame",
+  "view": {
+    "bar": {
+      "__type": "VNode",
+      "tag": "hbox",
+      "props": {
+        "style": {
+          "align_items": "center",
+          "gap": {
+            "__type": "Len",
+            "n": 2,
+            "unit": "px"
+          },
+          "padding": [
+            0,
+            {
+              "__type": "Len",
+              "n": 4,
+              "unit": "px"
+            }
+          ]
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000a",
+            "class": "toolbarbutton-1",
+            "label": "仕事",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": true,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": "var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent))",
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000a"
+            }
+          },
+          "kids": []
+        },
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000b",
+            "class": "toolbarbutton-1",
+            "label": "私用",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": false,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": null,
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000b"
+            }
+          },
+          "kids": []
+        }
+      ]
+    },
+    "settings": {
+      "__type": "VNode",
+      "tag": "div",
+      "props": {
+        "style": {
+          "display": "flex",
+          "flex_direction": "column",
+          "gap": {
+            "__type": "Len",
+            "n": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "仕事",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000a"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "私用",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000b"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "disabled": false,
+            "on:click": {
+              "__type": "Add",
+              "at": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "add"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "hint"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "settings"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetStay",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetExit",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "exit_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "value": "30",
+                "on:change": {
+                  "__type": "SetDays",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "retention"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "on:click": {
+              "__type": "ResetSettings",
+              "x": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "reset"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                }
+              },
+              "kids": [
+                "私用"
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "Unarchive",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "restore"
+                }
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "AskPurge",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "purge"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "menu": {
+      "__type": "VNode",
+      "tag": "menu",
+      "props": {
+        "id": "nora-ws2-move",
+        "label": {
+          "__type": "T",
+          "key": "move_to"
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "menupopup",
+          "props": {},
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-move-00000000-0000-0000-0000-00000000000b",
+                "label": "私用",
+                "on:command": {
+                  "__type": "Move",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuseparator",
+              "props": {},
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-on",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_on"
+                },
+                "on:command": {
+                  "__type": "MakeEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-off",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_off"
+                },
+                "on:command": {
+                  "__type": "ReleaseEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            }
+          ]
+        }
+      ]
+    },
+    "key_next": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Right",
+        "on:command": {
+          "__type": "Cycle",
+          "step": 1
+        }
+      },
+      "kids": []
+    },
+    "key_prev": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Left",
+        "on:command": {
+          "__type": "Cycle",
+          "step": -1
+        }
+      },
+      "kids": []
+    }
+  },
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.archive",
+      "value": []
+    }
+  ]
+}
+--- start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.today": 34, "noraneko.workspaces-next.archive": [{"workspace": {"id": "00000000-0000-0000-0000-00000000000b", "name": "私用"}, "at": 5}]}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "Ask",
+      "fields": [
+        "today"
+      ],
+      "action": "Today"
+    }
+  ]
+}
+--- start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事"}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用"}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.today": 35, "noraneko.workspaces-next.archive": [{"workspace": {"id": "00000000-0000-0000-0000-00000000000b", "name": "私用"}, "at": 5}]}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t2", "index": 1, "title": "t2", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.archive",
+      "value": []
+    },
+    {
+      "__type": "Ask",
+      "fields": [
+        "today"
+      ],
+      "action": "Today"
+    }
+  ]
+}
+--- dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.settings", "value": {"retention_days": 7}}]
+{
+  "__type": "Frame",
+  "view": {
+    "bar": {
+      "__type": "VNode",
+      "tag": "hbox",
+      "props": {
+        "style": {
+          "align_items": "center",
+          "gap": {
+            "__type": "Len",
+            "n": 2,
+            "unit": "px"
+          },
+          "padding": [
+            0,
+            {
+              "__type": "Len",
+              "n": 4,
+              "unit": "px"
+            }
+          ]
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000a",
+            "class": "toolbarbutton-1",
+            "label": "仕事",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": true,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": "var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent))",
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000a"
+            }
+          },
+          "kids": []
+        },
+        {
+          "__type": "VNode",
+          "tag": "toolbarbutton",
+          "props": {
+            "id": "nora-ws2-00000000-0000-0000-0000-00000000000b",
+            "class": "toolbarbutton-1",
+            "label": "私用",
+            "tooltiptext": {
+              "__type": "T",
+              "key": "switch"
+            },
+            "checked": false,
+            "style": {
+              "appearance": "none",
+              "padding": [
+                {
+                  "__type": "Len",
+                  "n": 2,
+                  "unit": "px"
+                },
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                }
+              ],
+              "border_radius": {
+                "__type": "Len",
+                "n": 4,
+                "unit": "px"
+              },
+              "max_width": {
+                "__type": "Len",
+                "n": 12,
+                "unit": "em"
+              },
+              "background_color": null,
+              ":hover": {
+                "background_color": "var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent))"
+              }
+            },
+            "on:command": {
+              "__type": "Switch",
+              "ws": "00000000-0000-0000-0000-00000000000b"
+            }
+          },
+          "kids": []
+        }
+      ]
+    },
+    "settings": {
+      "__type": "VNode",
+      "tag": "div",
+      "props": {
+        "style": {
+          "display": "flex",
+          "flex_direction": "column",
+          "gap": {
+            "__type": "Len",
+            "n": 8,
+            "unit": "px"
+          }
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "仕事",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000a",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000a"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "height": {
+                    "__type": "Len",
+                    "n": 12,
+                    "unit": "px"
+                  },
+                  "border_radius": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "px"
+                  },
+                  "background_color": null
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                },
+                "value": "私用",
+                "on:change": {
+                  "__type": "Rename",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "name": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "container"
+                },
+                "value": "0",
+                "on:change": {
+                  "__type": "SetContainer",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "placeholder": {
+                  "__type": "T",
+                  "key": "color"
+                },
+                "value": "",
+                "on:change": {
+                  "__type": "Recolor",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "color": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "disabled": false,
+                "on:click": {
+                  "__type": "Remove",
+                  "ws": "00000000-0000-0000-0000-00000000000b"
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "remove"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "disabled": false,
+            "on:click": {
+              "__type": "Add",
+              "at": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "add"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "p",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 8,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "color": "color-mix(in srgb, currentColor 60%, transparent)"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "hint"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "settings"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetStay",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetExit",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "exit_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "text",
+                "style": {
+                  "width": {
+                    "__type": "Len",
+                    "n": 6,
+                    "unit": "em"
+                  }
+                },
+                "value": "7",
+                "on:change": {
+                  "__type": "SetDays",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "retention"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "button",
+          "props": {
+            "on:click": {
+              "__type": "ResetSettings",
+              "x": ""
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "reset"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "margin": [
+                {
+                  "__type": "Len",
+                  "n": 12,
+                  "unit": "px"
+                },
+                0,
+                0
+              ],
+              "font_weight": "bold"
+            }
+          },
+          "kids": [
+            {
+              "__type": "T",
+              "key": "archive"
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {
+                "style": {
+                  "flex": 1,
+                  "max_width": {
+                    "__type": "Len",
+                    "n": 16,
+                    "unit": "em"
+                  }
+                }
+              },
+              "kids": [
+                "私用"
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "Unarchive",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "restore"
+                }
+              ]
+            },
+            {
+              "__type": "VNode",
+              "tag": "button",
+              "props": {
+                "on:click": {
+                  "__type": "AskPurge",
+                  "index": 1
+                }
+              },
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "purge"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "menu": {
+      "__type": "VNode",
+      "tag": "menu",
+      "props": {
+        "id": "nora-ws2-move",
+        "label": {
+          "__type": "T",
+          "key": "move_to"
+        }
+      },
+      "kids": [
+        {
+          "__type": "VNode",
+          "tag": "menupopup",
+          "props": {},
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-move-00000000-0000-0000-0000-00000000000b",
+                "label": "私用",
+                "on:command": {
+                  "__type": "Move",
+                  "ws": "00000000-0000-0000-0000-00000000000b",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuseparator",
+              "props": {},
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-on",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_on"
+                },
+                "on:command": {
+                  "__type": "MakeEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "menuitem",
+              "props": {
+                "id": "nora-ws2-ess-off",
+                "label": {
+                  "__type": "T",
+                  "key": "essential_off"
+                },
+                "on:command": {
+                  "__type": "ReleaseEssential",
+                  "tab": ""
+                }
+              },
+              "kids": []
+            }
+          ]
+        }
+      ]
+    },
+    "key_next": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Right",
+        "on:command": {
+          "__type": "Cycle",
+          "step": 1
+        }
+      },
+      "kids": []
+    },
+    "key_prev": {
+      "__type": "VNode",
+      "tag": "key",
+      "props": {
+        "combo": "Alt+Shift+Left",
+        "on:command": {
+          "__type": "Cycle",
+          "step": -1
+        }
+      },
+      "kids": []
+    }
+  },
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.archive",
+      "value": []
+    }
+  ]
+}
+--- dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.today", "value": 12}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.archive",
+      "value": []
+    }
+  ]
+}
+--- dispatch [{"__type": "SetDays", "__event": {"value": "7"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.settings",
+      "value": {
+        "retention_days": 7
+      }
+    }
+  ]
+}
+--- dispatch [{"__type": "SetDays", "__event": {"value": "0"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": []
+}
+--- dispatch [{"__type": "SetDays", "__event": {"value": "366"}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": []
+}
+--- dispatch [{"__type": "SetStay", "__event": {"checked": true}}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.settings",
+      "value": {
+        "retention_days": 7,
+        "stay_on_last_tab_close": true
+      }
+    }
+  ]
+}
+--- dispatch [{"__type": "ResetSettings"}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.settings",
+      "value": {}
+    }
+  ]
+}
+--- dispatch [{"__type": "DismissNotice"}]
+{
+  "__type": "Frame",
+  "view": "(前と同じ)",
+  "effects": [
+    {
+      "__type": "SetPref",
+      "name": "noraneko.workspaces-next.notice",
+      "value": ""
+    }
+  ]
+}

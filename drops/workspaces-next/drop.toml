@@ -1,0 +1,39 @@
+# workspaces の次の版(Floorp の docs/workspaces/spec-next.md v2.1 と、その Julia モック
+# workspaces_full.jl の移し)。workspaces(1.x)は、そのまま居る -- これは別の drop。
+#
+# モックの「純粋な決めごと」は、全部ここに移した:
+#   ストア(v4 / v2 / 11.x)・スナップショット・起動時の復旧 / 作成・改名・削除・
+#   アーカイブ・復元・保持期間 / 切り替え・隣の束 / 最後のタブ(opt-in) / Essential
+#
+# **移せなかったもの**は、嘘をつかずに外してある(ABI に口が無い):
+#   ファイルへの書き込み(<ProfD>/workspaces/…)、ウィンドウをまたぐこと(同じ束の窓へ
+#   フォーカス、タブの窓間移動と分割)、設定の頁への通知。一覧は ops/workspaces-next.tsubaki の冒頭と、各所の TODO(abi) / TODO(lang)。
+
+uuid = "4a57d99e-eb4f-4cc7-9ec7-eedbe7acf941"
+name = "workspaces-next"
+note = "タブを束にして、切り替えて使う(次の版)。束の定義は三世代まで控えを持ち、壊れても戻る。消した束は、保持期間のあいだ取っておく"
+contact = ["gh/nyanrus"]
+actors = ["workspaces-next"]
+
+[actor]
+id = "workspaces-next@noraneko.app"
+namespace = "noraWorkspacesNext"
+version = "0.1.0"
+matches = ["chrome://browser/content/browser.xhtml", "chrome://noraneko-settings/*"]
+run_at = "document_end"
+
+[permissions]
+tabs = "close"
+tab_values = true
+window_values = true
+commands = ["close-window"]
+current_url = true
+open_tab = true
+menu = ["tabContextMenu"]
+keys = ["Alt+Shift+Right", "Alt+Shift+Left"]
+
+[deps]
+std = "0064c162-13ac-458e-80ef-e73b1bc49a24"
+
+[compat]
+std = "1.20"                  # [1.20.0, 2.0.0) — runtime 0.17 の VM(circshift / tryparse / AbstractDict ほか)から

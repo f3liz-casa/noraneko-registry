@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# 見た目は、字ではなくデータ。CSS にするのは殻で、この drop は生の CSS を持たない。
+
+module Style
+    bar() = Dict(:align_items => :center, :gap => 2px, :padding => (0, 4px))
+
+    button(selected) = Dict(
+        :appearance => :none,
+        :padding => (2px, 8px),
+        :border_radius => 4px,
+        :max_width => 12em,
+        :background_color => selected ? Theme.active : nothing,
+        ":hover" => Dict(:background_color => Theme.hover),
+    )
+
+    pane() = Dict(:display => :flex, :flex_direction => :column, :gap => 8px)
+
+    row() = Dict(:display => :flex, :align_items => :center, :gap => 8px)
+
+    field() = Dict(:flex => 1, :max_width => 16em)
+
+    small_field() = Dict(:width => 6em)
+
+    swatch(color) = Dict(:width => 12px, :height => 12px, :border_radius => 6px, :background_color => color)
+
+    section() = Dict(:margin => (12px, 0, 0), :font_weight => :bold)
+
+    hint() = Dict(:margin => (8px, 0, 0), :color => Theme.muted)
+
+    notice() = Dict(:padding => (6px, 8px), :border_radius => 4px, :background_color => Theme.hover)
+end

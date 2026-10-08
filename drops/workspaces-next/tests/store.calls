@@ -1,0 +1,25 @@
+# ストアの読み込み・復旧・移行(T1 / T8 / T10)。窓での起動。
+setup
+
+# v4(schemaVersion なし)。波括弧つきの ID も読める。変換の前に v4 が控えに残り、v2 で書き戻される
+start [{"prefs":{"noraneko.workspaces-next.store":{"defaultID":"{00000000-0000-0000-0000-00000000000a}","data":[["{00000000-0000-0000-0000-00000000000a}",{"name":"仕事","userContextId":1}],["00000000-0000-0000-0000-00000000000b",{"name":"私用"}]],"order":["00000000-0000-0000-0000-00000000000a","00000000-0000-0000-0000-00000000000b"]}},"tabs":[],"window":{}}]
+
+# v2 はそのまま(何も書かない)
+start [{"prefs":{"noraneko.workspaces-next.store":{"schemaVersion":2,"defaultID":"00000000-0000-0000-0000-00000000000a","data":[["00000000-0000-0000-0000-00000000000a",{"name":"仕事","userContextId":1}],["00000000-0000-0000-0000-00000000000b",{"name":"私用"}]],"order":["00000000-0000-0000-0000-00000000000a","00000000-0000-0000-0000-00000000000b"]}},"tabs":[],"window":{}}]
+
+# T10: pref が壊れても、最新の有効な控えから戻る(壊れた控えは飛ばす)。通知の pref も立つ
+start [{"prefs":{"noraneko.workspaces-next.store":{"garbage":1},"noraneko.workspaces-next.snapshots":[{"nope":1},{"schemaVersion":2,"defaultID":"00000000-0000-0000-0000-00000000000b","data":[["00000000-0000-0000-0000-00000000000a",{"name":"仕事"}],["00000000-0000-0000-0000-00000000000b",{"name":"私用","color":"red"}]],"order":["00000000-0000-0000-0000-00000000000a","00000000-0000-0000-0000-00000000000b"]}]},"tabs":[],"window":{}}]
+
+# 設定の頁(窓の覚書が無い)は読むだけ。壊れていても書かない
+start [{"prefs":{"noraneko.workspaces-next.store":{"garbage":1},"noraneko.workspaces-next.snapshots":[{"schemaVersion":2,"defaultID":"00000000-0000-0000-0000-00000000000a","data":[["00000000-0000-0000-0000-00000000000a",{"name":"仕事"}]],"order":["00000000-0000-0000-0000-00000000000a"]}]},"tabs":[]}]
+
+# T8: 11.x の Workspaces.json(外の移行器が置く)。全部移し、defaultWorkspace の束が既定になる
+start [{"prefs":{"noraneko.workspaces-next.import":{"windows":{"w1":{"k1":{"id":"{00000000-0000-0000-0000-00000000000a}","name":"仕事","tabs":[],"defaultWorkspace":false,"icon":"briefcase","userContextId":1},"k2":{"id":"00000000-0000-0000-0000-00000000000b","name":"私用","tabs":[],"defaultWorkspace":true},"preferences":{"selectedWorkspaceId":"{00000000-0000-0000-0000-00000000000a}"}}}}},"tabs":[],"window":{}}]
+
+# 何も無い: 窓だけが uuid を訊く。返ってきたら最初の束になる
+start [{"prefs":{},"tabs":[],"window":{}}]
+dispatch [{"__type":"BornFirst","uuid":"00000000-0000-0000-0000-00000000000a"}]
+
+# 将来版(知らない大きい版): 読み取り専用。何も書かない。編集も通らない
+start [{"prefs":{"noraneko.workspaces-next.store":{"schemaVersion":9,"defaultID":"00000000-0000-0000-0000-00000000000a","data":[["00000000-0000-0000-0000-00000000000a",{"name":"仕事"}]],"order":["00000000-0000-0000-0000-00000000000a"]}},"tabs":[],"window":{}}]
+dispatch [{"__type":"Rename","ws":"00000000-0000-0000-0000-00000000000a","__event":{"value":"書けない"}}]
