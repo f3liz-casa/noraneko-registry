@@ -60,6 +60,8 @@ text = src.map { |f| File.read(f) }.join("\n")
 consts = text.scan(/^\s*([A-Z][A-Z0-9_]*)\s*=\s*"([^"]+)"/).to_h
 
 text.scan(/\bOpenURL\(/) { needed["open_url"] << "OpenURL を使っている" }
+text.scan(/\bWriteFile\(|\bReadFiles\(/) { needed["files"] << "WriteFile / ReadFiles を使っている" }
+text.scan(/\bNotify\(/) { needed["notify"] << "Notify を使っている" }
 text.scan(/\bOpenTab\(/) { needed["open_tab"] << "OpenTab を使っている" }
 # タブの url を読む(tab の facts の url は current_url を宣言した drop にだけ入る)
 text.scan(/\bget\(\s*\w+\s*,\s*:url\b/) { needed["current_url"] << "タブの url を読んでいる(get(tab, :url, …))" }

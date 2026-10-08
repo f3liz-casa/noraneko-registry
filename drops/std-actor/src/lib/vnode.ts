@@ -77,6 +77,12 @@ export interface ViewPolicy {
   browserPages?: string[];
   /** `tabs = "read"`: it may be told about the window's tabs (abi の tab) */
   tabs?: string;
+  /** `files = true`: WriteFile / ReadFiles -- its own corner of the profile, nowhere else */
+  files?: boolean;
+  /** `notify = true`: Notify -- a short notice above the window */
+  notify?: boolean;
+  /** `windows = "read" | "focus"`: the other windows (abi の windows) */
+  windows?: string;
   /** `open_tab = true`: OpenTab -- a new tab in a container of its choosing */
   openTab?: boolean;
   /** `tab_marks = true`: SetTabAttr -- its own mark on a tab, for its own CSS to find */

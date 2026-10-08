@@ -6,8 +6,7 @@
 #   アーカイブ・復元・保持期間 / 切り替え・隣の束 / 最後のタブ(opt-in) / Essential
 #
 # **移せなかったもの**は、嘘をつかずに外してある(ABI に口が無い):
-#   ファイルへの書き込み(<ProfD>/workspaces/…)、ウィンドウをまたぐこと(同じ束の窓へ
-#   フォーカス、タブの窓間移動と分割)、設定の頁への通知。一覧は ops/workspaces-next.tsubaki の冒頭と、各所の TODO(abi) / TODO(lang)。
+#   タブを窓の間で動かすこと(分割の維持を含む)。一覧は ops/workspaces-next.tsubaki の冒頭と、各所の TODO(abi) / TODO(lang)。
 
 uuid = "4a57d99e-eb4f-4cc7-9ec7-eedbe7acf941"
 name = "workspaces-next"
@@ -28,6 +27,9 @@ tab_values = true
 window_values = true
 commands = ["close-window"]
 current_url = true
+files = true
+notify = true
+windows = "focus"
 open_tab = true
 menu = ["tabContextMenu"]
 keys = ["Alt+Shift+Right", "Alt+Shift+Left"]

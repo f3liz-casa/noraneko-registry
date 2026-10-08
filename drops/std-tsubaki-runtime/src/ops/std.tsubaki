@@ -448,6 +448,31 @@ struct OpenTab
     select
 end
 
+# この drop の置き場(プロフィールの中)のファイル。`files = true`。名前は英数字と . _ - だけ。
+# debounce_ms > 0 なら、同じ名前への書き込みは最後の一回だけ、その時間のあとに。
+"置き場に、ファイルを一つ書く(値を JSON にして、一時ファイル→リネーム)"
+struct WriteFile
+    name
+    value
+    debounce_ms
+end
+
+"置き場のファイルを読む。答えは action に `files => Dict(名前 => 値 | nothing)` で返る(無い・壊れていれば nothing)"
+struct ReadFiles
+    names
+    action
+end
+
+"窓の上に、短いお知らせを出す(`notify = true`)"
+struct Notify
+    text
+end
+
+"ほかの窓へ移る(`windows = \"focus\"`)。id は Ask(\"windows\") で来たもの"
+struct FocusWindow
+    window
+end
+
 # 窓の覚書。タブのものと同じ作法(鍵は殻が長くする)で、置き場所が窓なだけ。
 # 読み戻す鍵は setup() の `window_values` に並べる。
 "この窓に、この drop の覚書を一つ(残るもの)"

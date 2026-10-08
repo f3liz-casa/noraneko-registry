@@ -45,3 +45,37 @@ dispatch [{"__type": "TabsChanged", "kind": "open", "tab": {"id": "n2", "index":
 start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "\u4ed5\u4e8b", "userContextId": 0}], ["00000000-0000-0000-0000-00000000000b", {"name": "\u79c1\u7528", "userContextId": 2}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}}, "tabs": []}]
 dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.open", "value": {"ws": "00000000-0000-0000-0000-00000000000b", "tabs": [{"url": "https://example.org/b"}]}}]
 
+
+# --- ファイルの控え・窓(殻の口 files / notify / windows) ---
+# pref にストアが無い窓は、まずファイルの控えを読む。新しい順に最初に読めたもので戻り、お知らせを出す
+start [{"prefs": {}, "tabs": [], "window": {}}]
+dispatch [{"__type": "FileSnaps", "files": {"store-snapshot-1.json": null, "store-snapshot-2.json": {"nope": 1}, "store-snapshot-3.json": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事", "userContextId": 0}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用", "userContextId": 2}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}}}]
+# どれも読めなければ、最初の束を作る
+start [{"prefs": {}, "tabs": [], "window": {}}]
+dispatch [{"__type": "FileSnaps", "files": {"store-snapshot-1.json": null, "store-snapshot-2.json": null, "store-snapshot-3.json": null}}]
+# 設定の頁(窓の覚書なし)は、ファイルも読まず何もしない
+start [{"prefs": {}, "tabs": []}]
+dispatch [{"__type": "FileSnaps", "files": {"store-snapshot-1.json": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事", "userContextId": 0}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用", "userContextId": 2}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}}}]
+
+# 保存は pref と同じ控えを、ファイルにも書く(デバウンス 1 秒)
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事", "userContextId": 0}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用", "userContextId": 2}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "url": "https://example.org/t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "Rename", "ws": "00000000-0000-0000-0000-00000000000a", "__event": {"value": "改名"}}]
+
+# T2 opt-in: 同じ束を開いている窓があれば、そちらへ移る。無ければ、ふつうに切り替える
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事", "userContextId": 0}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用", "userContextId": 2}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}, "noraneko.workspaces-next.settings": {"focus_existing_window": true}}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "url": "https://example.org/t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t3", "index": 1, "title": "t3", "url": "https://example.org/t3", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "Switch", "ws": "00000000-0000-0000-0000-00000000000b"}]
+dispatch [{"__type": "WindowsForSwitch", "windows": [{"id": "1", "self": true, "focused": true, "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "2", "self": false, "focused": false, "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}]}]
+dispatch [{"__type": "Switch", "ws": "00000000-0000-0000-0000-00000000000b"}]
+dispatch [{"__type": "WindowsForSwitch", "windows": [{"id": "1", "self": true, "focused": true, "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "2", "self": false, "focused": false, "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}]}]
+
+# 既定(設定なし)は今までどおり、窓の一覧を訊かずに切り替える
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事", "userContextId": 0}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用", "userContextId": 2}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "url": "https://example.org/t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}, {"id": "t3", "index": 1, "title": "t3", "url": "https://example.org/t3", "selected": false, "hidden": true, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000b"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "Switch", "ws": "00000000-0000-0000-0000-00000000000b"}]
+
+# 復元のタブを開くのは、いま使っている窓だけ
+start [{"prefs": {"noraneko.workspaces-next.store": {"schemaVersion": 2, "defaultID": "00000000-0000-0000-0000-00000000000a", "data": [["00000000-0000-0000-0000-00000000000a", {"name": "仕事", "userContextId": 0}], ["00000000-0000-0000-0000-00000000000b", {"name": "私用", "userContextId": 2}]], "order": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]}}, "tabs": [{"id": "t1", "index": 0, "title": "t1", "url": "https://example.org/t1", "selected": true, "hidden": false, "pinned": false, "container": "", "values": {"ws": "00000000-0000-0000-0000-00000000000a"}}], "window": {"ws": "00000000-0000-0000-0000-00000000000a"}}]
+dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.open", "value": {"ws": "00000000-0000-0000-0000-00000000000b", "tabs": [{"url": "https://example.org/b", "container": "2"}]}}]
+dispatch [{"__type": "WindowsForOpen", "windows": [{"id": "1", "self": true, "focused": false, "values": {}}, {"id": "2", "self": false, "focused": true, "values": {}}]}]
+dispatch [{"__type": "PrefChanged", "name": "noraneko.workspaces-next.open", "value": {"ws": "00000000-0000-0000-0000-00000000000b", "tabs": [{"url": "https://example.org/b", "container": "2"}]}}]
+dispatch [{"__type": "WindowsForOpen", "windows": [{"id": "1", "self": true, "focused": true, "values": {}}, {"id": "2", "self": false, "focused": false, "values": {}}]}]
+

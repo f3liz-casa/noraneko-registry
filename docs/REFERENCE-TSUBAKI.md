@@ -162,6 +162,9 @@ view(s) = Dict("sidebar" => …, "settings" => …)
 | `PinTab(tab)` / `UnpinTab(tab)` | タブを固定する / 外す ── 宣言 `tabs = "pin"` |
 | `CloseTab(tab)` | id を指してタブを閉じる ── 宣言 `tabs = "close"`(いま見ているタブを閉じるのは `DoCommand("close-tab")`) |
 | `OpenTab(url, container, select)` | 新しいタブを、コンテナ(userContextId、0 はなし)で開く。url は web のページと `about:newtab` / `about:blank` だけ ── 宣言 `open_tab = true` |
+| `WriteFile(name, value, debounce_ms)` / `ReadFiles(names, action)` | この drop だけの置き場(`<ProfD>/noraneko-drops/<uuid>/data/`)に、JSON の値を書く / 読む。名前は英数字と `. _ -`、一つ 1MB まで。書くのは一時ファイル→リネーム、`debounce_ms` は同じ名前の最後の一回だけ書く。読んだ答えは `files => Dict(名前 => 値 \| nothing)`(無い・壊れていれば nothing) ── 宣言 `files = true`。**drop を外すと置き場ごと消える**ので、残らないと困るデータは pref(`SetPref`)に置き、ファイルは控えにだけ |
+| `Notify(text)` | 窓の上に短いお知らせ(`t(:鍵)` でも) ── 宣言 `notify = true` |
+| `FocusWindow(window)` | ほかの窓へ移る ── 宣言 `windows = "focus"` |
 | `SetWindowValue(key, value)` / `ClearWindowValue(key)` | 窓に、この drop の覚書 ── 宣言 `window_values` |
 | `Log(text)` | console に一行 |
 
@@ -264,6 +267,10 @@ Escape で閉じたときは **何も来ない**(打っていた字はどこに�
 
 事実を一つ足した: `Ask(["today"], "Today")` で、`Today(today)` が返る ── 1970-01-01(UTC)から数えた日。
 命令は `close-window`(この窓を閉じる)を足した。
+
+窓のこと: `Ask(["windows"], "…")` で、開いている窓の一覧が `windows => [Dict("id", "self", "focused", "values")]` で返る
+(`windows = "read"`)。`values` は `window_values` の覚書だけ ── ほかの窓のタブは見えない。同じ種類の窓(通常どうし、
+プライベートどうし)だけ。`focused` は、いちばん最近使われた窓。「いま使っている窓だけが何かをする」は、この `self` と `focused` で決める。
 
 ### タブを仕舞う、そして戻ってくるとき
 

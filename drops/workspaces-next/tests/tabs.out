@@ -61,7 +61,6 @@
     "noraneko.workspaces-next.archive",
     "noraneko.workspaces-next.settings",
     "noraneko.workspaces-next.today",
-    "noraneko.workspaces-next.notice",
     "noraneko.workspaces-next.import",
     "noraneko.workspaces-next.open"
   ],
@@ -590,6 +589,47 @@
                 {
                   "__type": "T",
                   "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
                 }
               ]
             }
@@ -1359,6 +1399,47 @@
                 {
                   "__type": "T",
                   "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
                 }
               ]
             }
@@ -2187,6 +2268,47 @@
                 "type": "checkbox",
                 "checked": false,
                 "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
                   "__type": "SetExit",
                   "value": ""
                 }
@@ -2955,6 +3077,47 @@
                 {
                   "__type": "T",
                   "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
                 }
               ]
             }
@@ -3845,6 +4008,47 @@
                 "type": "checkbox",
                 "checked": false,
                 "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
                   "__type": "SetExit",
                   "value": ""
                 }
@@ -4632,6 +4836,47 @@
                 "type": "checkbox",
                 "checked": false,
                 "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
                   "__type": "SetExit",
                   "value": ""
                 }
@@ -5374,6 +5619,47 @@
                 {
                   "__type": "T",
                   "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
                 }
               ]
             }
@@ -6176,6 +6462,47 @@
                 "type": "checkbox",
                 "checked": false,
                 "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
                   "__type": "SetExit",
                   "value": ""
                 }
@@ -6931,6 +7258,47 @@
                 {
                   "__type": "T",
                   "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
                 }
               ]
             }

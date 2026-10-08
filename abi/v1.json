@@ -21,6 +21,24 @@
       "ja": "新しいタブを、束ごとに決めたコンテナで開きます(web のページと about:newtab だけ)",
       "note": "OpenTab(url, container, select)。url は http / https と about:newtab / about:blank だけ。container は userContextId(0 = コンテナなし)。open_url(web のページをふつうに開く)とは別の一文 -- コンテナを指すのは、入れる人にとって別のことだから。"
     },
+    "files": {
+      "shape": "flag",
+      "ja": "この drop だけの置き場(プロフィールの中)に、ファイルを書き・読みます。drop を外すと、この置き場のファイルも消えます",
+      "note": "<ProfD>/noraneko-drops/<uuid>/data/<名前>。名前は英数字と . _ - だけ(階層なし)。ほかの drop の置き場にも、プロフィールのほかの場所にも届かない。中身は JSON の値で、書くときに JSON にし、読むときに戻す(壊れていれば null)。書くのは一時ファイル→リネームで、途中で落ちても前のファイルが残る。一つ 1MB まで。**drop を外すと、この置き場ごと消える。** 消えて困るデータ(束の定義、設定、控えた URL)は pref に置き、ファイルは「無くなっても戻れる控え」にだけ使う。"
+    },
+    "notify": {
+      "shape": "flag",
+      "ja": "窓の上に、短いお知らせを出します"
+    },
+    "windows": {
+      "shape": "level",
+      "levels": {
+        "read": "開いているほかの窓の、この drop の覚書(どの束を開いているか、など)を読みます",
+        "focus": "開いているほかの窓の、この drop の覚書を読んで、その窓へ移ることができます"
+      },
+      "ja": "開いているほかの窓のことを読みます",
+      "note": "同じ種類の窓(通常の窓どうし、プライベートウィンドウどうし)だけ見える。読めるのは window_values の覚書だけで、ほかの窓のタブは見えない。窓の間でタブを動かすのは、まだどの段にも入っていない。"
+    },
     "web_frame": {
       "shape": "flag",
       "ja": "ページを読み込む窓を、この drop が置いた場所に置きます"
@@ -106,6 +124,10 @@
     "PinTab":    { "args": ["tab"], "permission": "tabs", "level": "pin",   "ja": "そのタブを固定する" },
     "UnpinTab":  { "args": ["tab"], "permission": "tabs", "level": "pin",   "ja": "そのタブの固定を外す" },
     "CloseTab":  { "args": ["tab"], "permission": "tabs", "level": "close", "ja": "そのタブを閉じる" },
+    "WriteFile": { "args": ["name", "value", "debounce_ms"], "permission": "files", "ja": "この drop の置き場に、ファイルを一つ書く(値は JSON にして)" },
+    "ReadFiles": { "args": ["names", "action"], "permission": "files", "ja": "この drop の置き場のファイルを読む(無い・壊れているものは null で返る)" },
+    "Notify":    { "args": ["text"], "permission": "notify", "ja": "窓の上に、短いお知らせを出す(字は t(:鍵) でも)" },
+    "FocusWindow": { "args": ["window"], "permission": "windows", "level": "focus", "ja": "その窓へ移る" },
     "OpenTab":   { "args": ["url", "container", "select"], "permission": "open_tab", "ja": "新しいタブを、指定のコンテナで開く(web のページと about:newtab だけ)" },
 
     "SetWindowValue":   { "args": ["key", "value"], "permission": "window_values", "ja": "この窓に、この drop の覚書を一つ残す" },
@@ -115,6 +137,7 @@
   "facts": {
     "uuid":  { "permission": null,         "ja": "新しい uuid を一つ" },
     "today": { "permission": null,         "ja": "今日が、1970-01-01(UTC)から数えて何日目か" },
+    "windows": { "permission": "windows",  "ja": "開いている窓の一覧(id・いま使っている窓か・この窓か・この drop の覚書)" },
     "url":  { "permission": "current_url", "ja": "いま見ているタブの URL" },
     "tabs": { "permission": "tabs",        "ja": "この窓の、開いているタブの一覧" },
     "tab":  { "permission": "tabs",        "ja": "いま選ばれているタブ" }

@@ -482,6 +482,68 @@ export async function runTsubakiActor(
     return out;
   };
 
+  // --- ほかの窓 -----------------------------------------------------------------
+  // 見えるのは、同じ種類の窓(通常どうし / プライベートどうし)の、この drop 自身の窓の覚書だけ。
+  // ほかの窓のタブは見えないし、触れない。
+  let privacy: { isWindowPrivate(w: Window): boolean } | null = null;
+  const sameKind = (w: Window): boolean => {
+    try {
+      privacy ??= ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs").PrivateBrowsingUtils;
+      return privacy!.isWindowPrivate(w) === privacy!.isWindowPrivate(window);
+    } catch {
+      return false;
+    }
+  };
+  const browserWindows = (): Window[] => {
+    const out: Window[] = [];
+    const en = Services.wm.getEnumerator("navigator:browser");
+    while (en.hasMoreElements()) {
+      const w = en.getNext() as Window;
+      if (!w.closed && sameKind(w)) out.push(w);
+    }
+    return out;
+  };
+  const winId = (w: Window): string => String((w as unknown as { windowUtils: { outerWindowID: number } }).windowUtils.outerWindowID);
+  const valuesOfWindow = (w: Window): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const key of windowKeys) {
+      try {
+        const raw = (sessionStore() as unknown as { getCustomWindowValue(w: Window, k: string): string })
+          .getCustomWindowValue(w, VALUE + key);
+        if (raw !== "") out[key] = raw;
+      } catch {
+        // その窓の SessionStore がまだ準備できていない
+      }
+    }
+    return out;
+  };
+  /** abi の facts.windows。自分も入る(`self`)。`focused` はいちばん最近使われた窓 */
+  const windowsFact = (): Record<string, unknown>[] => {
+    const recent = Services.wm.getMostRecentWindow("navigator:browser");
+    return browserWindows().map((w) => ({
+      id: winId(w),
+      self: w === window,
+      focused: w === recent,
+      values: valuesOfWindow(w),
+    }));
+  };
+
+  // --- この drop の置き場 -----------------------------------------------------------
+  // <ProfD>/noraneko-drops/<uuid>/data/<名前>。階層は持たない。書くのは一時ファイルに書いて
+  // リネームなので、途中で落ちても前のファイルが残る。
+  const FILE_OK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  const FILE_MAX = 1024 * 1024;
+  const dataDir = (): string => PathUtils.join(PathUtils.profileDir, "noraneko-drops", String(policy.uuid ?? ""), "data");
+  const pendingFiles = new Map<string, { timer: ReturnType<typeof setTimeout>; run: () => void; value: unknown }>();
+  // 窓が閉じるとき、待たせていた書き込みはいま書く(デバウンスで失わない)
+  ctx.io.defer(() => {
+    for (const p of pendingFiles.values()) {
+      clearTimeout(p.timer);
+      p.run();
+    }
+    pendingFiles.clear();
+  });
+
   /**
    * 名札のところに出す、字を打つ欄。
    *
@@ -598,6 +660,13 @@ export async function runTsubakiActor(
           if (field === "url" && !policy.currentUrl) {
             refuse('Ask("url")', "current_url");
             action[field] = "";
+            continue;
+          }
+          if (field === "windows") {
+            if (!policy.windows) {
+              refuse('Ask("windows")', 'windows = "read"');
+              action[field] = [];
+            } else action[field] = windowsFact();
             continue;
           }
           // タブのことは、この窓を見ないと分からない(factOf は窓を持っていない)
@@ -772,6 +841,76 @@ export async function runTsubakiActor(
         } catch (e) {
           console.warn("[tsubaki-actor] タブを開くところで転んだ:", e);
         }
+        return;
+      }
+      case "WriteFile": {
+        if (!policy.files) return refuse("WriteFile", "files");
+        const name = String(effect.name ?? "");
+        const text = JSON.stringify(effect.value ?? null);
+        if (!FILE_OK.test(name) || text.length > FILE_MAX) {
+          console.warn("[tsubaki-actor] WriteFile: 名前か大きさが通らない:", name);
+          return;
+        }
+        const path = PathUtils.join(dataDir(), name);
+        const run = (): void => {
+          pendingFiles.delete(name);
+          IOUtils.makeDirectory(dataDir(), { createAncestors: true })
+            .then(() => IOUtils.writeUTF8(path, text, { tmpPath: path + ".tmp" }))
+            .catch((e: unknown) => console.warn("[tsubaki-actor] ファイルが書けなかった:", name, e));
+        };
+        pendingFiles.get(name) && clearTimeout(pendingFiles.get(name)!.timer);
+        const ms = Math.min(Math.max(0, Number(effect.debounce_ms) || 0), 10_000);
+        if (ms === 0) {
+          pendingFiles.delete(name);
+          run();
+        } else pendingFiles.set(name, { timer: setTimeout(run, ms), run, value: effect.value });
+        return;
+      }
+      case "ReadFiles": {
+        if (!policy.files) return refuse("ReadFiles", "files");
+        const names = asStrings(effect.names).filter((n) => FILE_OK.test(n));
+        const action = String(effect.action);
+        const read = async (n: string): Promise<[string, unknown]> => {
+          // 待たせている書き込みがあるなら、その字が最新
+          const waiting = pendingFiles.get(n);
+          if (waiting) return [n, waiting.value];
+          try {
+            return [n, JSON.parse(await IOUtils.readUTF8(PathUtils.join(dataDir(), n), { maxBytes: FILE_MAX }))];
+          } catch {
+            return [n, null]; // 無い・読めない・JSON でない
+          }
+        };
+        Promise.all(names.map(read)).then((pairs) => dispatch({ __type: action, files: Object.fromEntries(pairs) }));
+        return;
+      }
+      case "Notify": {
+        if (!policy.notify) return refuse("Notify", "notify");
+        const box = (browser() as unknown as {
+          getNotificationBox?: () => {
+            PRIORITY_INFO_MEDIUM: number;
+            getNotificationWithValue(v: string): { close(): void } | null;
+            appendNotification(v: string, o: object, b: unknown[]): unknown;
+          };
+        } | null)?.getNotificationBox?.();
+        if (!box) return;
+        const id = `nora-drop-${policy.uuid ?? ""}-notice`;
+        try {
+          box.getNotificationWithValue(id)?.close();
+          // t(:鍵) も渡せる(strings.toml から、ロケールに合わせて)
+          const raw = effect.text as { __type?: string; key?: string } | string | undefined;
+          const said = typeof raw === "object" && raw?.__type === "T"
+            ? (viewPolicy.text?.[String(raw.key)] ?? String(raw.key))
+            : String(raw ?? "");
+          box.appendNotification(id, { label: said.slice(0, 200), priority: box.PRIORITY_INFO_MEDIUM }, []);
+        } catch (e) {
+          console.warn("[tsubaki-actor] お知らせが出せなかった:", e);
+        }
+        return;
+      }
+      case "FocusWindow": {
+        if (policy.windows !== "focus") return refuse("FocusWindow", 'windows = "focus"');
+        const w = browserWindows().find((x) => winId(x) === String(effect.window ?? ""));
+        if (w && w !== window) w.focus();
         return;
       }
       case "SetWindowValue":

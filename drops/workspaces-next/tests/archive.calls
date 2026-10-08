@@ -48,5 +48,5 @@ dispatch [{"__type": "SetDays", "__event": {"value": "0"}}]
 dispatch [{"__type": "SetDays", "__event": {"value": "366"}}]
 dispatch [{"__type": "SetStay", "__event": {"checked": true}}]
 dispatch [{"__type": "ResetSettings"}]
-dispatch [{"__type": "DismissNotice"}]
+dispatch [{"__type": "SetFocusOther", "__event": {"checked": true}}]
 

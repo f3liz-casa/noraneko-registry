@@ -80,6 +80,12 @@ dispatch(a) = frame(view(), [Log("押された")])   # 次の一枚と、して�
 実物は [`drops/hello-tsubaki`](../drops/hello-tsubaki/drop.toml)(いちばん小さい、JS 無し)と
 [`drops/undo-closed-tab`](../drops/undo-closed-tab/src/undo-closed-tab/ops/undo-closed-tab.tsubaki)(押すと命令を一つ)。
 
+### 残すものは pref に
+
+drop を外すと、その drop の置き場(`files` のファイル)は**ごと消える**。だから、**消えて困るデータは pref に置く**
+(`SetPref`。自分の名前空間 `noraneko.<drop の名前>.*` は宣言なしで書ける)。ファイルは、pref ごと失ったときに戻れる
+控えや、無くなっても作り直せるものにだけ使う ── `drops/workspaces-next` が実物(正本は pref、三世代の控えを pref とファイルの両方に)。
+
 ## 3. 手元で動かす
 
 ```text

@@ -61,7 +61,6 @@
     "noraneko.workspaces-next.archive",
     "noraneko.workspaces-next.settings",
     "noraneko.workspaces-next.today",
-    "noraneko.workspaces-next.notice",
     "noraneko.workspaces-next.import",
     "noraneko.workspaces-next.open"
   ],
@@ -617,6 +616,47 @@
                 "type": "checkbox",
                 "checked": false,
                 "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
                   "__type": "SetExit",
                   "value": ""
                 }
@@ -931,6 +971,64 @@
           ]
         }
       ]
+    },
+    {
+      "__type": "WriteFile",
+      "name": "store-snapshot-1.json",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000a",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事",
+              "userContextId": 1,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      },
+      "debounce_ms": 1000
+    },
+    {
+      "__type": "WriteFile",
+      "name": "store-snapshot-2.json",
+      "value": {
+        "defaultID": "{00000000-0000-0000-0000-00000000000a}",
+        "data": [
+          [
+            "{00000000-0000-0000-0000-00000000000a}",
+            {
+              "name": "仕事",
+              "userContextId": 1
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用"
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      },
+      "debounce_ms": 1000
     },
     {
       "__type": "SetWindowValue",
@@ -1494,6 +1592,47 @@
                 "type": "checkbox",
                 "checked": false,
                 "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
                   "__type": "SetExit",
                   "value": ""
                 }
@@ -1816,13 +1955,83 @@
       ]
     },
     {
+      "__type": "WriteFile",
+      "name": "store-snapshot-1.json",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000b",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事",
+              "userContextId": 0,
+              "icon": null
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null,
+              "color": "red"
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      },
+      "debounce_ms": 1000
+    },
+    {
+      "__type": "WriteFile",
+      "name": "store-snapshot-2.json",
+      "value": {
+        "nope": 1
+      },
+      "debounce_ms": 1000
+    },
+    {
+      "__type": "WriteFile",
+      "name": "store-snapshot-3.json",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000b",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事"
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "color": "red"
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      },
+      "debounce_ms": 1000
+    },
+    {
       "__type": "Log",
       "text": "[Workspaces] store recovered from snapshot"
     },
     {
-      "__type": "SetPref",
-      "name": "noraneko.workspaces-next.notice",
-      "value": "snapshot"
+      "__type": "Notify",
+      "text": {
+        "__type": "T",
+        "key": "recovered"
+      }
     },
     {
       "__type": "SetWindowValue",
@@ -2161,6 +2370,47 @@
                 {
                   "__type": "T",
                   "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
                 }
               ]
             }
@@ -2935,6 +3185,47 @@
                 "type": "checkbox",
                 "checked": false,
                 "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
                   "__type": "SetExit",
                   "value": ""
                 }
@@ -3229,6 +3520,37 @@
       ]
     },
     {
+      "__type": "WriteFile",
+      "name": "store-snapshot-1.json",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000b",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "仕事",
+              "userContextId": 1,
+              "icon": "briefcase"
+            }
+          ],
+          [
+            "00000000-0000-0000-0000-00000000000b",
+            {
+              "name": "私用",
+              "userContextId": 0,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a",
+          "00000000-0000-0000-0000-00000000000b"
+        ]
+      },
+      "debounce_ms": 1000
+    },
+    {
       "__type": "SetWindowValue",
       "key": "ws",
       "value": "00000000-0000-0000-0000-00000000000b"
@@ -3385,6 +3707,47 @@
                 {
                   "__type": "T",
                   "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
                 }
               ]
             }
@@ -3630,11 +3993,13 @@
   },
   "effects": [
     {
-      "__type": "Ask",
-      "fields": [
-        "uuid"
+      "__type": "ReadFiles",
+      "names": [
+        "store-snapshot-1.json",
+        "store-snapshot-2.json",
+        "store-snapshot-3.json"
       ],
-      "action": "BornFirst"
+      "action": "FileSnaps"
     }
   ]
 }
@@ -3686,6 +4051,28 @@
           ]
         }
       ]
+    },
+    {
+      "__type": "WriteFile",
+      "name": "store-snapshot-1.json",
+      "value": {
+        "schemaVersion": 2,
+        "defaultID": "00000000-0000-0000-0000-00000000000a",
+        "data": [
+          [
+            "00000000-0000-0000-0000-00000000000a",
+            {
+              "name": "New Workspace",
+              "userContextId": 0,
+              "icon": null
+            }
+          ]
+        ],
+        "order": [
+          "00000000-0000-0000-0000-00000000000a"
+        ]
+      },
+      "debounce_ms": 1000
     }
   ]
 }
@@ -4044,6 +4431,47 @@
                 {
                   "__type": "T",
                   "key": "stay_on_last"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__type": "VNode",
+          "tag": "div",
+          "props": {
+            "style": {
+              "display": "flex",
+              "align_items": "center",
+              "gap": {
+                "__type": "Len",
+                "n": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "kids": [
+            {
+              "__type": "VNode",
+              "tag": "input",
+              "props": {
+                "type": "checkbox",
+                "checked": false,
+                "on:command": {
+                  "__type": "SetFocusOther",
+                  "value": ""
+                }
+              },
+              "kids": []
+            },
+            {
+              "__type": "VNode",
+              "tag": "span",
+              "props": {},
+              "kids": [
+                {
+                  "__type": "T",
+                  "key": "focus_other"
                 }
               ]
             }
