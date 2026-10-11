@@ -1,0 +1,117 @@
+# 一つの窓。タブが三枚: 固定が一枚、ほかが二枚(一枚は仕舞われている)
+
+setup
+
+start [{"prefs":{},"url":"","tabs":[{"id":"a","title":"Firefox","pinned":false,"selected":true,"hidden":false,"url":"https://www.mozilla.org/"},{"id":"b","title":"ねこ図鑑","pinned":true,"selected":false,"hidden":false,"url":"https://neko.example/"},{"id":"c","title":"詩","pinned":false,"selected":false,"hidden":true,"url":"https://poem.example/"},{"id":"d","title":"音楽","pinned":false,"selected":false,"hidden":false,"muted":true,"container":2,"url":""}]}]
+
+# タブを押す → 選ぶ
+dispatch [{"__type":"Select","tab":"d"}]
+
+# × → 閉じる
+dispatch [{"__type":"Close","tab":"d"}]
+
+# + → 殻の命令 open-new-tab
+dispatch [{"__type":"NewTab"}]
+
+# アドレス欄に打つ → 字を覚える
+dispatch [{"__type":"Draft","__event":{"value":"swift.org"}}]
+
+# Enter → 打った字へ移す
+dispatch [{"__type":"Go","__event":{"key":"Enter"}}]
+
+# Enter 以外 → 何もしない
+dispatch [{"__type":"Go","__event":{"key":"x"}}]
+
+# ← → ⟳
+dispatch [{"__type":"Back"}]
+dispatch [{"__type":"Forward"}]
+dispatch [{"__type":"Reload"}]
+
+# 選んでいるタブが変わった(URL も変わった) → アドレス欄は新しい URL に合う
+dispatch [{"__type":"TabsChanged","kind":"select","tab":{"id":"b"},"tabs":[{"id":"a","title":"Firefox","pinned":false,"selected":false,"hidden":false,"url":"https://www.mozilla.org/"},{"id":"b","title":"ねこ図鑑","pinned":true,"selected":true,"hidden":false,"url":"https://neko.example/"}]}]
+
+# 全画面に入った → 窓の左の余白は、上の黒いバーが降りた量に合わせる(0 → 開けない)
+dispatch [{"__type":"FullscreenChanged","kind":"state","full":true,"reveal":0}]
+
+# 黒いバーが半分降りた(16px)→ 左の余白が開いていく
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":16}]
+
+# 降りきった(32px)→ 窓と同じ 68px
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":32}]
+
+# 全画面を出た → 窓に戻る
+dispatch [{"__type":"FullscreenChanged","kind":"state","full":false,"reveal":0}]
+
+# 全画面の赤い丸 → 窓を閉じる / 緑の丸 → 全画面を出る
+dispatch [{"__type":"CloseWindow"}]
+dispatch [{"__type":"ExitFullscreen"}]
+
+# 帯を隠せている全画面(Safari 式)。居ない間 → 半分 → 降りきった → 戻る
+dispatch [{"__type":"FullscreenChanged","kind":"state","full":true,"reveal":0,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":16,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":32,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":0,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"state","full":false,"reveal":0,"band":false}]
+
+# 信号の丸に触れる → 記号が出る / 離れる → 消える
+dispatch [{"__type":"LightsEnter"}]
+dispatch [{"__type":"LightsLeave"}]
+
+# 緑の丸に触れる → メニューが開く / 離れる → 閉じる
+dispatch [{"__type":"GreenEnter"}]
+dispatch [{"__type":"GreenLeave"}]
+
+# 降りる量が増える途中(3 割を超えたら点く)と、戻る途中(85% を切ったら消える)
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":8,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":11,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":32,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":28,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":20,"band":true}]
+
+# 引き始めたら、矢印は先に左端へ(降りる量が 28 でも、余白は 0)。また降り始めたら、降りる量に戻る
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":32,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":30,"band":true}]
+dispatch [{"__type":"FullscreenChanged","kind":"reveal","full":true,"reveal":31,"band":true}]
+
+# 窓の信号: 黄 → しまう、緑 → 全画面にする
+dispatch [{"__type":"MinimizeWindow"}]
+dispatch [{"__type":"EnterFullscreen"}]
+
+# 全画面に入る遷移(窓のまま): 信号はフェードアウト、矢印は先に左へ。終わったら全画面
+dispatch [{"__type":"FullscreenChanged","kind":"will_enter","full":false,"reveal":0,"band":false,"pending":"enter"}]
+dispatch [{"__type":"FullscreenChanged","kind":"state","full":true,"reveal":0,"band":true,"pending":""}]
+
+# 全画面を出る遷移(全画面のまま): 矢印は先に右へ、信号はそのあとフェードイン。終わったら窓
+dispatch [{"__type":"FullscreenChanged","kind":"will_exit","full":true,"reveal":0,"band":true,"pending":"exit"}]
+dispatch [{"__type":"FullscreenChanged","kind":"state","full":false,"reveal":0,"band":false,"pending":""}]
+
+# 緑を押した直後 → calm。マウスが動いたら calm が解ける
+dispatch [{"__type":"ExitFullscreen"}]
+dispatch [{"__type":"Calm"}]
+
+# アドレス欄に入る(URL 全体)・出る(host だけ)、上段の右左の道具
+dispatch [{"__type":"Edit","on":true}]
+dispatch [{"__type":"Edit","on":false}]
+dispatch [{"__type":"Tool","name":"open-firefox-view"}]
+
+# ≡ のページメニューを開く → 道具を押すと閉じる
+dispatch [{"__type":"PageMenu","on":true}]
+dispatch [{"__type":"Tool","name":"search-in-this-page"}]
+dispatch [{"__type":"PageMenu","on":false}]
+
+# お気に入りを押す → 本物のアドレスバーで移る
+dispatch [{"__type":"Open","text":"https://www.apple.com"}]
+
+# 打つと、本物のアドレスバーに候補を訊く / 候補が届く / 欄から出ると、やめる
+dispatch [{"__type":"Edit","on":true}]
+dispatch [{"__type":"Draft","__event":{"value":"moz"}}]
+dispatch [{"__type":"Suggestions","results":[{"kind":"url","text":"Mozilla","url":"https://www.mozilla.org/","input":"https://www.mozilla.org/"},{"kind":"search","text":"mozilla firefox","url":"","input":"mozilla firefox"}]}]
+dispatch [{"__type":"Edit","on":false}]
+
+# タブが一つだけ → タブ帯を出さない / 二つに増えたら出す
+dispatch [{"__type":"TabsChanged","kind":"close","tabs":[{"id":"a","title":"Firefox","pinned":false,"selected":true,"hidden":false,"url":"https://www.mozilla.org/"}]}]
+dispatch [{"__type":"TabsChanged","kind":"open","tabs":[{"id":"a","title":"Firefox","pinned":false,"selected":false,"hidden":false,"url":"https://www.mozilla.org/"},{"id":"c","title":"新しい","pinned":false,"selected":true,"hidden":false,"url":"https://swift.org/"}]}]
+
+# ハンバーガー(Firefox のメニュー)
+dispatch [{"__type":"Tool","name":"open-app-menu"}]
+

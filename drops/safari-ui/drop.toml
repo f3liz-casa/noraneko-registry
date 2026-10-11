@@ -1,0 +1,38 @@
+# actor も Tsubaki で書かれた drop。actor.ts も io/ も無く、有るのは
+# src/safari-ui/ops/*.tsubaki と、この [actor] だけ。
+#
+# 横のタブ帯と、Safari 風の上段(← → ⟳ と中央のアドレス欄)を、この窓で描く。
+# 標準の横のバーは、入れたときに隠れ、外すと戻る(replace_bars)。
+# 縦の一覧なら tab-list、横ならこちら。両方を入れると、画面に二つ出るので、どちらか一つに。
+
+uuid = "ba4f30e4-fd20-4599-b31a-2603d7b5aec3"
+name = "safari-ui"
+note = "Safari のように、横のタブ帯と、中央にアドレスを置いた上段。標準の横のバーは、入れている間だけ隠れる"
+contact = ["gh/nyanrus"]
+actors = ["safari-ui"]
+
+[actor]
+id = "safari-ui@noraneko.app"
+namespace = "noraSafariUi"
+version = "1.62.2"
+matches = ["chrome://browser/content/browser.xhtml"]
+run_at = "document_end"
+
+[permissions]
+tabs = "close"
+current_url = true
+# 本物の信号の箱を隠し、Firefox のバーを見えない高さ 0 にする生の CSS(setup の style)
+chrome_style = true
+# 全画面で上の黒いバーが降りたとき、本体のツールバーの押し下げをやめて、信号の場所はこの drop が動かす
+own_fullscreen_reveal = true
+# 打った字は、本物のアドレスバーに入れて Enter(about: も検索も、本体と同じ動き)
+urlbar = true
+# macOS の一番左のメニュー(アプリメニュー)に、Safari にある項目を足す(本体の native に dylib が居るときだけ)
+app_menu = true
+commands = ["open-new-tab", "back", "forward", "reload", "close-window", "minimize-window", "toggle-fullscreen", "show-bookmark-sidebar", "show-page-info", "share-page", "open-firefox-view", "open-app-menu", "open-addons-manager", "open-privacy-report", "show-page-permissions", "show-connection-security", "forget-history", "new-profile", "search-in-this-page", "zoom-in", "zoom-out", "reset-zoom"]
+
+[deps]
+std = "0064c162-13ac-458e-80ef-e73b1bc49a24"
+
+[compat]
+std = "1.56"

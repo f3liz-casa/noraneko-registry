@@ -1,0 +1,751 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# safari-ui: Safari のように、横のタブ帯と、中央にアドレスを置いた上段。
+#
+#   上の段: タブを横一列に(ピンは字を省いてアイコンだけ、ほかは名前と ×)、最後に +。
+#   下の段: ← → ⟳、中央のアドレス欄(いま見ているタブの URL。打って Enter で移る)。
+#
+#   状態は殻の一覧(覚えない)と、アドレス欄の字(draft)と、いま見ている URL(shown)だけ。
+#   標準の横のバーは、replace_bars で隠れる。外すと戻る(殻が覚えている)。
+#
+#   TODO(abi): タブのドラッグで並べ替えは、語彙に無い(共有は share-page、タブ概観は open-firefox-view に繋いだ)。
+
+import Style
+import Icon
+
+# 上段の高さの設定。narrow は前の高さ(保存しておく)、safari は Safari の高さ。
+# bar: 上段の高さ(px)。lights: 自前の信号(14px の丸)の上端(px)。信号の中心が上段の中心に来るよう、
+# bar の半分から、信号の高さ(14px)の半分を引いた値
+PRESETS = Dict(
+    "narrow" => Dict("bar" => 30, "lights" => 8),
+    "safari" => Dict("bar" => 52, "lights" => 19),
+)
+PRESET = "safari"
+
+abstract type Action end
+
+# macOS の一番左のメニュー(アプリメニュー)に足す項目。Safari の並びに合わせる。押されたら AppMenuHit(id) が返り、
+# MAC_COMMANDS の命令を実行する。本体の native に dylib が無ければ、何も起きない
+MAC_COMMANDS = Dict("ext" => "open-addons-manager", "privacy" => "open-privacy-report", "site" => "show-page-permissions", "security" => "show-connection-security", "clear" => "forget-history", "profile" => "new-profile")
+
+is_web(url) = startswith(url, "http://") || startswith(url, "https://")
+
+# Safari と同じに、ページを開いていない(スタートページ・about: など)ときは、サイトのことを灰色にする
+function mac_menu(tabs)
+    web = is_web(selected_url(tabs))
+    return [
+    Dict("native" => "about"),
+    Dict("id" => "ext", "label" => t(:mac_extensions)),
+    Dict("native" => "settings", "symbol" => "gearshape"),
+    Dict("id" => "privacy", "label" => t(:mac_privacy_report), "symbol" => "shield.lefthalf.filled"),
+    Dict("id" => "site", "label" => t(:website_settings), "enabled" => web),
+    Dict("id" => "security", "label" => t(:mac_connection_security), "enabled" => web),
+    Dict("sep" => true),
+    Dict("id" => "clear", "label" => t(:mac_clear_history)),
+    Dict("id" => "profile", "label" => t(:mac_create_profile)),
+    Dict("sep" => true),
+    Dict("native" => "services"),
+    Dict("sep" => true),
+    Dict("native" => "hideApp"),
+    Dict("native" => "hideOthers"),
+    Dict("native" => "showAll"),
+    Dict("sep" => true),
+    Dict("native" => "quit")
+    ]
+end
+
+setup() = Setup(
+    anchors = [Anchor(at = "before", selector = "#navigator-toolbox", tag = "html:div", id = "nora-safari-ui")],
+    # Firefox のバーは、高さ 0 の見えない箱にする。本物の信号の箱も隠す(隠せば、macOS の本物の
+    # 赤黄緑ごと消える)。窓でも全画面でも、信号は自前で描く(lights)
+    style = ".titlebar-buttonbox-container { visibility: hidden !important; } " *
+        "#TabsToolbar, #nav-bar { visibility: hidden !important; height: 0 !important; min-height: 0 !important; max-height: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; } " *
+        "#nora-safari-ui button, #nora-safari-ui input { -moz-window-dragging: no-drag; } " *
+        "body { contain: none !important; } #urlbar { contain: none !important; will-change: auto !important; } #remote-control-box { position: fixed !important; top: 12px !important; left: 250px !important; }",
+    # 全画面は、信号と矢印を、入る・出る遷移と、上の黒いバーが降りた量に合わせるため
+    watch = Watch(tabs = ["open", "close", "select", "move", "restore", "attr"], fullscreen = ["state", "reveal", "will_enter", "will_exit"])
+)
+
+# 更新は、変える項目だけを書く: `AppState(s; hover = true)`(s を写して、hover だけ変える)
+@kwdef struct AppState
+    tabs = []
+    draft = ""
+    shown = ""
+    # 全画面か。上の黒いバーが降りた量(px。0 〜 32)。band は、macOS の信号の帯を殻が隠せているか
+    full = false
+    reveal = 0
+    band = false
+    # 信号の丸のどれかに触れているか(触れると、三つ同時に記号が出る。macOS と同じ)
+    hover = false
+    # 緑の丸のメニュー(全画面を終了 / 左にタイル / 右にタイル)が開いているか。macOS と同じ、触れて少し待つと出る
+    menu = false
+    # 信号が点いているか。出る(降りる量が増えて半分を超えた)のと、消える(減り始めて 85% を切った)のは、
+    # 向きで閾値が違う -- 出るのは早く、消えるのはもっと早く
+    lit = false
+    # 降りる量が引いている最中か。引き始めたら、矢印は OS の遅い戻りを待たずに、先に左へ向かう
+    back = false
+    # 全画面に入る・出る遷移の最中("enter" / "exit")。遷移が終わると空
+    pending = ""
+    # 緑を押した直後。マウスが動くまで、矢印の列のホバーを無効にする
+    # (全画面へ切り替わると、矢印が、止まったままのマウスの下へ来るので)
+    calm = false
+    # アドレス欄に打っている最中か。打っていない間は host だけを中央に(Safari と同じ)
+    editing = false
+    # ページのメニュー(≡ を押すと開く。Safari の、妨害要素・拡大/縮小・ページ内検索など)
+    pagemenu = false
+    # 本物のアドレスバーの候補(打っている間)。Dict(kind, text, url, input) の並び
+    suggestions = []
+end
+
+STATE = AppState()
+
+# --- 読みかた ------------------------------------------------------------------
+
+id_of(tab) = get(tab, :id, "")
+flag(tab, key) = get(tab, key, false) === true
+visible(tabs) = filter(t -> !flag(t, :hidden), tabs)
+event_field(a, key) = get(get(a, :__event, Dict()), key, "")
+
+"いま見ているタブの URL(無ければ空の字)"
+function selected_url(tabs)
+    for tab in tabs
+        if flag(tab, :selected)
+            return get(tab, :url, "")
+        end
+    end
+    return ""
+end
+
+"URL の host(Safari が欄の中央に出す字)。about: などはそのまま"
+function host_of(url)
+    if startswith(url, "http://") || startswith(url, "https://")
+        rest = split(url, "://")[2]
+        return split(rest, "/")[1]
+    end
+    return url
+end
+
+"検索ページの検索語(Safari が、host の代わりに虫眼鏡といっしょに出す字)。検索ページでなければ空の字。
+% の入った字(日本語など)は、ここでは戻せないので、空の字にして host を出す"
+function query_of(url)
+    parts = split(url, "?")
+    if length(parts) < 2 || !occursin("search", parts[1])
+        return ""
+    end
+    for pair in split(parts[2], "&")
+        if startswith(pair, "q=")
+            word = replace(split(pair, "=")[2], "+" => " ")
+            return occursin("%", word) ? "" : word
+        end
+    end
+    return ""
+end
+
+"いま見ているタブのアイコン(無ければ空の字)"
+function selected_icon(tabs)
+    for tab in tabs
+        if flag(tab, :selected)
+            return get(tab, :image, "")
+        end
+    end
+    return ""
+end
+
+# --- 押されたこと ----------------------------------------------------------------
+
+"タブを押した。そのタブを選ぶ"
+struct Select <: Action
+    tab
+end
+
+"× を押した。そのタブを閉じる"
+struct Close <: Action
+    tab
+end
+
+"+ を押した。新しいタブを開く"
+struct NewTab <: Action
+end
+
+"アドレス欄に打った。打った字(input の value)を覚える"
+struct Draft <: Action
+    value
+end
+
+"アドレス欄でキーを押した。Enter なら、打った字へ移す"
+struct Go <: Action
+    key
+end
+
+struct Back <: Action
+end
+
+struct Forward <: Action
+end
+
+struct Reload <: Action
+end
+
+"タブのほうで何かが起きた"
+struct TabsChanged <: Action
+    tabs
+end
+
+"本物のアドレスバーから、候補が届いた"
+struct Suggestions <: Action
+    results
+end
+
+"お気に入り・検索の行を押した。その字(URL か検索語)へ、本物のアドレスバーで移る"
+struct Open <: Action
+    text
+end
+
+"macOS のアプリメニューの項目を押した"
+struct AppMenuHit <: Action
+    id
+end
+
+"アドレス欄に入った・出た"
+struct Edit <: Action
+    on
+end
+
+"≡ を押した。ページのメニューを開く / 閉じる"
+struct PageMenu <: Action
+    on
+end
+
+"サイドバー・共有・タブ一覧など、上段の右左の道具を押した"
+struct Tool <: Action
+    name
+end
+
+"信号の丸に触れた"
+struct LightsEnter <: Action
+end
+
+"信号の丸から離れた"
+struct LightsLeave <: Action
+end
+
+"マウスが動いた(緑を押したあとの、最初の一回だけ聞く)"
+struct Calm <: Action
+end
+
+"緑の丸(とそのメニュー)に触れた"
+struct GreenEnter <: Action
+end
+
+"緑の丸(とそのメニュー)から離れた"
+struct GreenLeave <: Action
+end
+
+"黄色い丸を押した。窓をしまう(窓のとき。全画面では使えない)"
+struct MinimizeWindow <: Action
+end
+
+"緑の丸を押した(窓のとき)。全画面にする"
+struct EnterFullscreen <: Action
+end
+
+"赤い丸を押した。窓を閉じる"
+struct CloseWindow <: Action
+end
+
+"緑の丸を押した。全画面を出る"
+struct ExitFullscreen <: Action
+end
+
+"全画面に入った・出た、または上の黒いバーが降りた(戻った)"
+struct FullscreenChanged <: Action
+    full
+    reveal
+    band
+    pending
+end
+
+action_of(a) = begin
+    kind = get(a, :__type, "")
+    if kind == "Select"
+        Select(get(a, :tab, ""))
+    elseif kind == "Close"
+        Close(get(a, :tab, ""))
+    elseif kind == "NewTab"
+        NewTab()
+    elseif kind == "Draft"
+        Draft(event_field(a, :value))
+    elseif kind == "Go"
+        Go(event_field(a, :key))
+    elseif kind == "Back"
+        Back()
+    elseif kind == "Forward"
+        Forward()
+    elseif kind == "Reload"
+        Reload()
+    elseif kind == "TabsChanged"
+        TabsChanged(get(a, :tabs, []))
+    elseif kind == "Suggestions"
+        Suggestions(get(a, :results, []))
+    elseif kind == "AppMenuHit"
+        AppMenuHit(get(a, :id, ""))
+    elseif kind == "Open"
+        Open(get(a, :text, ""))
+    elseif kind == "Edit"
+        Edit(get(a, :on, false) === true)
+    elseif kind == "PageMenu"
+        PageMenu(get(a, :on, false) === true)
+    elseif kind == "Tool"
+        Tool(get(a, :name, ""))
+    elseif kind == "LightsEnter"
+        LightsEnter()
+    elseif kind == "LightsLeave"
+        LightsLeave()
+    elseif kind == "Calm"
+        Calm()
+    elseif kind == "GreenEnter"
+        GreenEnter()
+    elseif kind == "GreenLeave"
+        GreenLeave()
+    elseif kind == "MinimizeWindow"
+        MinimizeWindow()
+    elseif kind == "EnterFullscreen"
+        EnterFullscreen()
+    elseif kind == "CloseWindow"
+        CloseWindow()
+    elseif kind == "ExitFullscreen"
+        ExitFullscreen()
+    elseif kind == "FullscreenChanged"
+        FullscreenChanged(get(a, :full, false) === true, get(a, :reveal, 0), get(a, :band, false) === true, get(a, :pending, ""))
+    else
+        error("safari-ui: no action named " * kind)
+    end
+end
+
+# --- update --------------------------------------------------------------------
+
+struct Step
+    state
+    effects
+end
+
+update(s::AppState, a::Select) = Step(s, [SelectTab(a.tab)])
+
+update(s::AppState, a::Close) = Step(s, [CloseTab(a.tab)])
+
+update(s::AppState, a::NewTab) = Step(s, [DoCommand("open-new-tab")])
+
+update(s::AppState, a::Draft) = Step(AppState(s; draft = a.value, suggestions = a.value == "" || a.value == s.shown ? [] : s.suggestions), [UrlbarSuggest(a.value == s.shown ? "" : a.value, "Suggestions")])
+
+update(s::AppState, a::Go) = a.key == "Enter" ? Step(s, [UrlbarEnter(s.draft)]) : Step(s, [])
+
+update(s::AppState, a::CloseWindow) = Step(s, [DoCommand("close-window")])
+
+update(s::AppState, a::MinimizeWindow) = Step(s, [DoCommand("minimize-window")])
+
+update(s::AppState, a::EnterFullscreen) = Step(AppState(s; hover = false, menu = false, calm = true), [DoCommand("toggle-fullscreen")])
+
+update(s::AppState, a::GreenEnter) = Step(AppState(s; menu = true), [])
+
+update(s::AppState, a::GreenLeave) = Step(AppState(s; menu = false), [])
+
+update(s::AppState, a::LightsEnter) = Step(AppState(s; hover = true), [])
+
+update(s::AppState, a::LightsLeave) = Step(AppState(s; hover = false), [])
+
+update(s::AppState, a::ExitFullscreen) = Step(AppState(s; hover = false, menu = false, calm = true), [DoCommand("toggle-fullscreen")])
+
+update(s::AppState, a::Calm) = Step(AppState(s; calm = false), [])
+
+update(s::AppState, a::Suggestions) = Step(AppState(s; suggestions = a.results), [])
+
+update(s::AppState, a::Open) = Step(s, [UrlbarEnter(a.text)])
+
+update(s::AppState, a::AppMenuHit) = get(MAC_COMMANDS, a.id, "") == "" ? Step(s, []) : Step(s, [DoCommand(get(MAC_COMMANDS, a.id, ""))])
+
+update(s::AppState, a::Edit) = Step(AppState(s; draft = a.on ? s.draft : s.shown, editing = a.on, suggestions = a.on ? s.suggestions : []), a.on ? [] : [UrlbarSuggest("", "")])
+
+update(s::AppState, a::PageMenu) = Step(AppState(s; pagemenu = a.on), [])
+
+# 道具を押したら、開いているページのメニューは閉じる
+update(s::AppState, a::Tool) = Step(AppState(s; pagemenu = false), [DoCommand(a.name)])
+
+update(s::AppState, a::Back) = Step(s, [DoCommand("back")])
+
+update(s::AppState, a::Forward) = Step(s, [DoCommand("forward")])
+
+update(s::AppState, a::Reload) = Step(s, [DoCommand("reload")])
+
+# 選んでいるタブの URL が変わったら、アドレス欄もそれに合わせる。打ちかけの字は、同じタブのあいだは残す
+update(s::AppState, a::TabsChanged) = begin
+    now = selected_url(a.tabs)
+    draft = now == s.shown ? s.draft : now
+    # サイトの項目の灰色は、http(s) かどうかが変わったときだけ出し直す
+    Step(AppState(s; tabs = a.tabs, draft = draft, shown = now), is_web(now) == is_web(s.shown) ? [] : [AppMenu(mac_menu(a.tabs), "AppMenuHit")])
+end
+
+update(s::AppState, a::FullscreenChanged) = Step(AppState(s; full = a.full, reveal = a.reveal, band = a.band, menu = false, lit = a.full && next_lit(s, a.reveal), back = a.full && next_back(s, a.reveal), pending = a.pending), [])
+
+# --- view ----------------------------------------------------------------------
+
+# タブの頭の印: ミュートは 🔇、読み込み中は ⟳、コンテナは番号
+badge(tab) = begin
+    n = string(get(tab, :container, ""))
+    n == "" || n == "0" ? "" : "C" * n
+end
+
+# タブ一つ。ピンは字を省いてアイコンだけ(Safari と同じ)。字は中央、× は選んでいるものだけ左に
+tab_cell(tab) = begin
+    id = id_of(tab)
+    title = get(tab, :title, "")
+    shown = title == "" ? t(:untitled) : title
+    shown = flag(tab, :muted) ? "🔇 " * shown : shown
+    shown = flag(tab, :busy) ? "⟳ " * shown : shown
+    selected = flag(tab, :selected)
+    discarded = flag(tab, :discarded)
+    pinned = flag(tab, :pinned)
+    icon = get(tab, :image, "")
+    picture = icon == "" ? [] : [el("img", Dict("src" => icon, "width" => "16", "height" => "16", "style" => Style.icon()))]
+    label = pinned ? [] : [el("button", Dict(
+        "style" => Style.title(discarded),
+        "on:click" => Select(id)
+    ), [shown])]
+    tag = badge(tab) == "" ? [] : [el("span", Dict("style" => Style.badge()), [badge(tab)])]
+    close = pinned || !selected ? [] : [el("button", Dict("title" => t(:close_tab), "style" => Style.tab_close(), "on:click" => Close(id)), [Icon.draw("xmark", 9)])]
+    el("div", Dict("key" => id, "style" => Style.cell(selected, discarded, pinned), "on:click" => Select(id)),
+        vcat(close, [div((display = :flex, align_items = :center, justify_content = :center, gap = 6px, min_width = 0), vcat(picture, label, tag))]))
+end
+
+# 上段: タブを横一列に、最後に +
+strip(s::AppState) = begin
+    shown = visible(s.tabs)
+    pins = filter(x -> flag(x, :pinned), shown)
+    others = filter(x -> !flag(x, :pinned), shown)
+    el("div", Dict("style" => Style.strip()), vcat([tab_cell(x) for x in pins], [tab_cell(x) for x in others]))
+end
+
+# タブ帯は、タブが二つ以上のときだけ出す(Safari と同じ。一つだけなら、上段だけ)
+strip_rows(s::AppState) = length(visible(s.tabs)) > 1 ? [strip(s)] : []
+
+# 上の黒いバーが降りた量(0 〜 32px)を、0 〜 1 の進みに
+function progress_of(reveal)
+    p = reveal * 0.03125
+    p = p > 1 ? 1 : p
+    return p < 0 ? 0 : p
+end
+
+progress(s::AppState) = progress_of(s.reveal)
+
+# 引いている最中かの、次の値(増えたら偽、減ったら真、同じならそのまま)
+next_back(s::AppState, reveal) = reveal < s.reveal ? true : (reveal > s.reveal ? false : s.back)
+
+# 信号が点いているかの、次の値。降りる量が増えているときは、半分を超えたら点く
+# (← → が、もう少し右へ行ってから)。
+# 減っているときは、85% を切ったら消える(戻り始めたら、すぐ)
+function next_lit(s::AppState, reveal)
+    p = progress_of(reveal)
+    if reveal > s.reveal
+        return s.lit || p > 0.5
+    end
+    if reveal < s.reveal
+        return s.lit && p > 0.85
+    end
+    return s.lit
+end
+
+# なめらかな加減速(smoothstep)。行き過ぎない。0 → 0、1 → 1
+function ease(p)
+    return p * p * (3 - 2 * p)
+end
+
+# 全画面で、macOS の信号の帯を殻が隠せているとき: 信号は自分で描く(Safari 式)。
+# 上段は降ろさず、信号が左から出て、← → が右へずれる
+safari(s::AppState) = s.full && s.band
+
+# 左の余白(px)。窓では、本物の赤黄緑の場所(68px)。Safari 式の全画面では、信号が無い間は 0 に
+# 詰め、降りる間(進み 0 → 1)に 68 まで開ける(← → が右へ動く)。
+# 引き始めたら(back)、降りる量を待たず、先に 0 へ向かう(時間で。Style.left の transition)
+function left_pad(s::AppState)
+    if !s.full
+        # 窓。全画面に入る遷移が始まったら、矢印は先に左へ(信号はフェードアウトする)
+        return s.pending == "enter" ? 0 : 68
+    end
+    if !s.band || s.pending == "exit"
+        # 帯が残っている全画面は、窓と同じ。出る遷移が始まったら、矢印は先に右へ(信号はそのあとフェードインする)
+        return 68
+    end
+    if s.back
+        return 0
+    end
+    pad = 68 * ease(progress(s))
+    # 浮動小数の残り(1.5e-14 など)を CSS に出さない
+    return pad < 0.01 ? 0 : pad
+end
+
+# 全画面の見た目か(黄が灰色、緑が「全画面を終了」)。出る遷移が始まったら、もう窓の見た目
+fullscreen_look(s::AppState) = s.full && s.pending != "exit"
+
+# 丸一つの当たり判定。丸(14px)のまわりを、隣と接するところまで広げる(押せる範囲は丸より広い)。
+# 押したときの動き(action)は、丸ではなくこの箱に付ける。無ければ(全画面の黄)、押しても何も起きない
+function hit(action, circle)
+    # action が nothing なら、on_click は書かなかったのと同じ
+    return div((display = :flex, align_items = :center, padding = (6px, 4.5px), on_click = action), [circle])
+end
+
+# 赤黄緑の丸三つ。どれかに触れると、三つ同時に記号が出る(macOS と同じ)。
+# 窓: 黄はしまう、緑は全画面にする。全画面: 黄は使えない(macOS の規定。灰色で、記号も出ない)、緑は全画面を終了
+function light_buttons(s::AppState)
+    mark(kids) = s.hover ? kids : []
+    red = "#4d0000"
+    amber = "#995700"
+    green = "#006500"
+    close = hit(CloseWindow(), el("button", Dict("title" => t(:close_window), "style" => Style.light("#ff5f57")),
+        mark([el("div", Dict("style" => Style.glyph_bar(red, 45)), []), el("div", Dict("style" => Style.glyph_bar(red, -45)), [])])))
+    if fullscreen_look(s)
+        return [
+            close,
+            hit(nothing, el("button", Dict("disabled" => "true", "style" => Style.light("#5c5c5c")), [])),
+            green_item(s, mark([el("div", Dict("style" => Style.glyph_tri(green, "tl")), []), el("div", Dict("style" => Style.glyph_tri(green, "br")), [])]))
+        ]
+    end
+    return [
+        close,
+        hit(MinimizeWindow(), el("button", Dict("title" => t(:minimize_window), "style" => Style.light("#febc2e")),
+            mark([el("div", Dict("style" => Style.glyph_bar(amber, 0)), [])]))),
+        green_item(s, mark([el("div", Dict("style" => Style.glyph_tri(green, "tr")), []), el("div", Dict("style" => Style.glyph_tri(green, "bl")), [])]))
+    ]
+end
+
+# メニューの一行。disabled は、押せない(macOS の全画面では、左右のタイルは使えない)
+function menu_row(label, icon, action)
+    kids = [icon, el("span", Dict(), [label])]
+    if action === nothing
+        return el("div", Dict("style" => Style.menu_row(true)), kids)
+    end
+    return el("div", Dict("style" => Style.menu_row(false), "on:click" => action), kids)
+end
+
+# 緑の丸のメニュー(Sequoia の、緑に触れると出るもの)。窓では「全画面にする」、全画面では「全画面を終了」だけが使える
+# (左右のタイルは、どちらも使えない -- 語彙に無い)
+function green_menu(s::AppState)
+    full = fullscreen_look(s)
+    first = full ? menu_row(t(:exit_fullscreen), el("span", Dict("style" => Style.menu_icon()), [el("span", Dict("style" => Style.menu_tri("tl")), []), el("span", Dict("style" => Style.menu_tri("br")), [])]), ExitFullscreen()) :
+        menu_row(t(:enter_fullscreen), el("span", Dict("style" => Style.menu_icon()), [el("span", Dict("style" => Style.menu_tri("tr")), []), el("span", Dict("style" => Style.menu_tri("bl")), [])]), EnterFullscreen())
+    return el("div", Dict("style" => Style.menu(s.menu && s.pending == "")), [
+        el("div", Dict("style" => Style.menu_panel()), [
+            first,
+            menu_row(t(:tile_left), el("span", Dict("style" => Style.menu_icon()), [el("span", Dict("style" => Style.menu_fill("left")), [])]), nothing),
+            menu_row(t(:tile_right), el("span", Dict("style" => Style.menu_icon()), [el("span", Dict("style" => Style.menu_fill("right")), [])]), nothing)
+        ])
+    ])
+end
+
+# 緑の丸と、そのメニューを、一つの入れ物に(丸からメニューへ動いても離れたことにならない)
+green_item(s::AppState, marks) = el("div", Dict(
+    "style" => Style.green_holder(),
+    "on:mouseenter" => GreenEnter(),
+    "on:mouseleave" => GreenLeave()
+), [
+    hit(fullscreen_look(s) ? ExitFullscreen() : EnterFullscreen(), el("button", Dict("title" => fullscreen_look(s) ? t(:exit_fullscreen) : t(:enter_fullscreen), "style" => Style.light("#28c840")), marks)),
+    green_menu(s)
+])
+
+# 丸三つの入れ物。触れている間(hover)を、状態に覚える
+light_group(s::AppState, op) = el("div", Dict(
+    "style" => Style.lights(op, PRESETS[PRESET]["lights"], s.pending == "exit"),
+    "on:mouseenter" => LightsEnter(),
+    "on:mouseleave" => LightsLeave()
+), light_buttons(s))
+
+# 信号の濃さ(0 か 1)。← → が動いて、点く閾値(next_lit)を越えたら、信号は動かず、
+# 時間で一気に出す(うーん、パッ)。出る時間は Style.lights の transition。降りた量には連動しない。
+# 触れている間は、降りた量が引いても見えたまま
+# (押そうとして近づく間に、OS の降りた量が先に引いても、消えない)
+#   窓: 点いている。入る遷移が始まったら、フェードアウト。出る遷移が始まったら、フェードイン
+#   (矢印が先に動いたあと -- Style.lights の遅れ)
+function lights_opacity(s::AppState)
+    if s.hover
+        return 1
+    end
+    if s.pending == "enter"
+        return 0
+    end
+    if s.pending == "exit" || !s.full
+        return 1
+    end
+    return s.lit ? 1 : 0
+end
+
+# 信号。本物(macOS の窓の左上)は隠して、窓でも全画面でも自前で描く。
+#   窓: いつも出ている。
+#   全画面: 既定で見せない(降りる量が来るまで透明。macOS と同じ)。帯を隠せている(Safari 式)ときだけ描き、
+#     ← → が動いたあとでフェードインする。帯が残っているときは、OS の帯の中に本物が出る(帯が降りている間だけ)
+function lights(s::AppState)
+    if !s.full || s.band
+        return [light_group(s, lights_opacity(s))]
+    end
+    return []
+end
+
+# 上段の入れ物の属性。緑を押した直後(calm)だけ、マウスが動いたら知らせてもらう
+function toolbar_props(s::AppState)
+    if s.calm
+        return Dict("style" => Style.toolbar(PRESETS[PRESET]["bar"]), "on:mousemove" => Calm())
+    end
+    return Dict("style" => Style.toolbar(PRESETS[PRESET]["bar"]))
+end
+
+# ページのメニューの一行。action が無ければ、押せない(薄く)。right は、右端に置くもの
+function page_row(label, icon, action, right)
+    kids = vcat([Icon.draw(icon, 15), el("span", Dict("style" => Style.page_label()), [label])], right)
+    if action === nothing
+        return el("div", Dict("style" => Style.page_row(true)), kids)
+    end
+    return el("div", Dict("style" => Style.page_row(false), "on:click" => Tool(action)), kids)
+end
+
+# 拡大・縮小の行。右の小さな上下の印は、上半分で大きく、下半分で小さく(倍率は事実に無いので出さない)
+function zoom_row()
+    stepper = el("div", Dict("style" => Style.stepper()), [
+        Icon.draw("chevron.up.chevron.down", 12),
+        el("div", Dict("style" => Style.stepper_half(true), "on:click" => Tool("zoom-in")), []),
+        el("div", Dict("style" => Style.stepper_half(false), "on:click" => Tool("zoom-out")), [])
+    ])
+    return el("div", Dict("style" => Style.page_row(false), "on:click" => Tool("reset-zoom")), [Icon.draw("plus.magnifyingglass", 15), el("span", Dict("style" => Style.page_label()), [t(:zoom)]), stepper])
+end
+
+# ≡ のメニュー(Safari のページのメニュー)。「妨害要素」「拡張機能の説明」「通知」は、語彙に無いので、薄く
+function page_menu(s::AppState)
+    return el("div", Dict("style" => Style.page_menu(s.pagemenu)), [
+        el("div", Dict("style" => Style.page_panel()), [
+            page_row(t(:hide_distracting), "eye.slash", nothing, []),
+            page_row(t(:describe_extensions), "plus.app", nothing, []),
+            page_row(t(:get_notifications), "bell", nothing, []),
+            el("div", Dict("style" => Style.page_line()), []),
+            zoom_row(),
+            page_row(t(:find_on_page), "doc.text.magnifyingglass", "search-in-this-page", []),
+            page_row(t(:website_settings), "gearshape", "show-page-info", [])
+        ])
+    ])
+end
+
+# お気に入りの一つ(角の丸い四角に、字か記号。押すと、そこへ移る)。押した瞬間(mousedown)に動くのは、
+# 欄から外れる(blur)と、パネルが閉じてしまうため
+function favorite(label, url, bg, mark, ink)
+    return el("div", Dict("style" => Style.favorite(), "on:mousedown" => Open(url)), [
+        el("div", Dict("style" => Style.favorite_tile(bg, ink)), [mark]),
+        el("span", Dict("style" => Style.favorite_label()), [label])
+    ])
+end
+
+# 候補の一行(本物のアドレスバーが返したもの)。検索は虫眼鏡と一行、ページは地球儀と、題名の下に URL の二行。
+# 押すと、本物のアドレスバーで移る
+function suggest_row(r)
+    searching = get(r, :kind, "") == "search"
+    url = get(r, :url, "")
+    lines = searching || url == "" || url == get(r, :text, "") ?
+        [el("span", Dict("style" => Style.suggest_text()), [get(r, :text, "")])] :
+        [el("span", Dict("style" => Style.suggest_text()), [get(r, :text, "")]), el("span", Dict("style" => Style.suggest_url()), [url])]
+    return el("div", Dict("style" => Style.suggest_row(), "on:mousedown" => Open(get(r, :input, ""))), [
+        Icon.draw(searching ? "magnifyingglass" : "globe", 14),
+        el("div", Dict("style" => Style.suggest_lines()), lines)
+    ])
+end
+
+# 見出しと、その下の候補(検索 / ページの二つに分ける。Safari と同じ)
+function suggest_groups(results)
+    searches = filter(r -> get(r, :kind, "") == "search", results)
+    pages = filter(r -> get(r, :kind, "") != "search", results)
+    body = []
+    if length(searches) > 0
+        body = vcat(body, [el("div", Dict("style" => Style.suggest_head()), [t(:suggest_search)])], [suggest_row(r) for r in searches])
+    end
+    if length(pages) > 0
+        body = vcat(body, [el("div", Dict("style" => Style.suggest_head()), [t(:suggest_pages)])], [suggest_row(r) for r in pages])
+    end
+    return body
+end
+
+# アドレス欄に入ったときに、下に開くパネル(Safari と同じ。お気に入り。打っている間は、その字で移る行)
+function address_panel(s::AppState)
+    if !s.editing
+        return []
+    end
+    typed = s.draft != s.shown && s.draft != ""
+    rows = suggest_groups(s.suggestions)
+    body = typed ?
+        (length(rows) > 0 ? rows : [suggest_row(Dict(:kind => "search", :text => s.draft, :input => s.draft))]) :
+        [div((font_size = 20px, font_weight = 700, margin = (0, 0, 14px, 0)), [t(:favorites)]),
+         el("div", Dict("style" => Style.favorites()), [
+            favorite("Apple", "https://www.apple.com", "#f2f2f2", "", "#555555"),
+            favorite("Bing", "https://www.bing.com", "#3b8beb", "B", "#ffffff"),
+            favorite("Google", "https://www.google.com", "#ffffff", "G", "#4285f4")
+         ])]
+    return [el("div", Dict("style" => Style.address_panel(PRESETS[PRESET]["bar"], typed)), body)]
+end
+
+# 上段: 左にサイドバーと ← →(ひとつの丸い枠)、中央にアドレスの欄、右に共有・+・タブ一覧
+# 三つの列(左 / 欄 / 右)で、欄は窓の真ん中に来る。左の列に、赤黄緑の場所を含める
+tool_button(name, label, mark) = el("button", Dict("title" => label, "style" => Style.tool(), "on:click" => Tool(name)), [mark])
+
+toolbar(s::AppState) = begin
+    sidebar = el("button", Dict("title" => t(:sidebar), "style" => Style.sidebar(), "on:click" => Tool("show-bookmark-sidebar")), [Icon.draw("sidebar.left", 17), Icon.draw("chevron.down", 9)])
+    back = el("button", Dict("style" => Style.capsule_button(), "on:click" => Back()), [Icon.draw("chevron.left", 16)])
+    forward = el("button", Dict("style" => Style.capsule_button(), "on:click" => Forward()), [Icon.draw("chevron.right", 16)])
+    capsule = el("div", Dict("style" => Style.capsule()), [back, el("span", Dict("style" => Style.capsule_line()), []), forward])
+    reload = el("button", Dict("style" => Style.button(), "on:click" => Reload()), [Icon.draw("arrow.clockwise", 14)])
+    # 打っていない間は host だけ(中央)。入ったら URL 全体
+    word = query_of(s.shown)
+    shown = s.editing ? s.draft : (word == "" ? host_of(s.shown) : word)
+    address = el("input", Dict(
+        "type" => "text",
+        "value" => shown,
+        "placeholder" => t(:address),
+        "style" => Style.address(s.editing),
+        "on:input" => Draft(""),
+        "on:keydown" => Go(""),
+        "on:focus" => Edit(true),
+        "on:blur" => Edit(false),
+        "selectonfocus" => "true"
+    ))
+    menu = el("div", Dict("style" => Style.page_holder(), "on:mouseleave" => PageMenu(false)), [
+        el("button", Dict("title" => t(:page_menu), "style" => Style.tool(), "on:click" => PageMenu(!s.pagemenu)), [Icon.draw("text.alignleft", 15)]),
+        page_menu(s)
+    ])
+    glass = span((position = :absolute, left = 4px, top = 10px, color = Theme.muted, display = :flex, pointer_events = :none), [Icon.draw("magnifyingglass", 13)])
+    # 入っている間は、左が ≡ のかわりに、いまのページのアイコン(打ち換えたら地球儀)
+    icon = selected_icon(s.tabs)
+    site = el("div", Dict("style" => Style.site_icon()), [icon == "" || s.draft != s.shown ? Icon.draw("globe", 16) : el("img", Dict("src" => icon, "width" => "18", "height" => "18"))])
+    pill = el("div", Dict("style" => Style.pill(s.editing)), [s.editing ? site : menu, el("div", Dict("style" => Style.pill_middle()), [!s.editing && word != "" ? glass : "", address]), reload])
+    share = el("button", Dict("id" => "nora-safari-ui-share-anchor", "title" => t(:share), "style" => Style.tool(), "on:click" => Tool("share-page")), [Icon.draw("square.and.arrow.up", 17)])
+    add = el("button", Dict("title" => t(:new_tab), "style" => Style.tool(), "on:click" => NewTab()), [Icon.draw("plus", 17)])
+    overview = tool_button("open-firefox-view", t(:tab_overview), Icon.draw("square.on.square", 17))
+    appmenu = el("button", Dict("id" => "nora-safari-ui-menu-anchor", "title" => t(:app_menu), "style" => Style.tool(), "on:click" => Tool("open-app-menu")), [Icon.draw("line.3.horizontal", 17)])
+    el("div", toolbar_props(s), [
+        el("div", Dict("style" => Style.left(left_pad(s), safari(s) && s.back, s.calm)), [sidebar, capsule]),
+        pill,
+        div((display = :flex, align_items = :center, justify_content = :flex_end, gap = 2px), [share, add, overview, appmenu])
+    ])
+end
+
+# アンカーの箱の中に、上段と下段を立てる
+# 帯が残っている全画面では、OS の帯が降りている間、その分だけ下げる(帯が上の reveal px を
+# 覆うので)。帯を隠せている(Safari 式)ときは、降ろさない
+view(s::AppState) = el("div", Dict("style" => Style.column(s.full && !s.band ? s.reveal : 0)), vcat(lights(s), [toolbar(s)], strip_rows(s), address_panel(s)))
+
+# --- start / dispatch ----------------------------------------------------------
+
+function start(facts)
+    tabs = get(facts, :tabs, [])
+    screen = get(facts, :fullscreen, Dict())
+    STATE = AppState(tabs = tabs, draft = selected_url(tabs), shown = selected_url(tabs),
+        full = get(screen, :full, false) === true, reveal = get(screen, :reveal, 0),
+        band = get(screen, :band, false) === true, pending = get(screen, :pending, ""))
+    return frame(view(STATE), [AppMenu(mac_menu(tabs), "AppMenuHit")])
+end
+
+function dispatch(a)
+    st = update(STATE, action_of(a))
+    STATE = st.state
+    return frame(view(STATE), st.effects)
+end
