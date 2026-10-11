@@ -177,21 +177,32 @@ function valueText(property: string, v: unknown): string | null {
   return null;
 }
 
-/** この鍵は「入れ子の selector」か */
-function isSelector(key: string): boolean {
-  return SELECTOR_HEAD.test(key);
+/** 名前で書ける疑似クラス: `hover = (background_color = …,)` は `:hover { … }`(値が style のときだけ) */
+const PSEUDO: Readonly<Record<string, string>> = {
+  hover: ":hover",
+  active: ":active",
+  focus: ":focus",
+  focus_visible: ":focus-visible",
+  focus_within: ":focus-within",
+};
+
+/** この鍵は「入れ子の selector」か。そうなら、その字(`hover` → `:hover`)。違えば null */
+function selectorOf(key: string, value: unknown): string | null {
+  if (SELECTOR_HEAD.test(key)) return key;
+  const named = PSEUDO[key];
+  return named !== undefined && isStyleData(value) ? named : null;
 }
 
 /** 入れ子を持つか(持てば class、持たなければ style 属性) */
 export function isNested(data: StyleData): boolean {
-  return Object.keys(data).some(isSelector);
+  return Object.keys(data).some((key) => selectorOf(key, data[key]) !== null);
 }
 
 /** 平らな宣言だけ → `width: 40px; gap: 2px` */
 export function declarations(data: StyleData): string {
   const out: string[] = [];
   for (const key of Object.keys(data)) {
-    if (key === "__type" || isSelector(key)) continue;
+    if (key === "__type" || selectorOf(key, data[key]) !== null) continue;
     const property = propertyName(key);
     if (!property) continue;
     const text = valueText(property, data[key]);
@@ -211,13 +222,17 @@ export function rule(selector: string, data: StyleData): string {
   const decls = declarations(data);
   if (decls) body.push(`  ${decls};`);
   for (const key of Object.keys(data)) {
-    if (!isSelector(key)) continue;
+    const selector_ = selectorOf(key, data[key]);
+    if (selector_ === null) continue;
     const inner = data[key];
     if (!isStyleData(inner)) {
       warn("入れ子の中身が style ではない:", key);
       continue;
     }
-    const nested = rule(key.startsWith("@") ? key : `&${key.trimStart() === key ? "" : " "}${key.trim()}`, inner);
+    const nested = rule(
+      selector_.startsWith("@") ? selector_ : `&${selector_.trimStart() === selector_ ? "" : " "}${selector_.trim()}`,
+      inner,
+    );
     if (nested) body.push(nested.split("\n").map((l) => `  ${l}`).join("\n"));
   }
   if (body.length === 0) return "";

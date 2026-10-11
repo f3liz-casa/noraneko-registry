@@ -117,3 +117,15 @@ Deno.test("NamedTuple(__type つきの object)も、そのまま一枚の style"
     "display: flex; gap: 4px",
   );
 });
+
+Deno.test("hover などの名前は、値が style のとき、疑似クラスの入れ子(引用符つきと同じ)", () => {
+  const named = rule("X", { color: "red", hover: { __type: "NamedTuple", background_color: "blue" }, focus_visible: { outline: "none" } });
+  const quoted = rule("X", { color: "red", ":hover": { background_color: "blue" }, ":focus-visible": { outline: "none" } });
+  assertEquals(named, quoted);
+  assertStringIncludes(named, "&:hover");
+  assertStringIncludes(named, "&:focus-visible");
+});
+
+Deno.test("hover が style でない値のときは、疑似クラスにしない(property としては知らない名前なので落ちる)", () => {
+  assertEquals(rule("X", { color: "red", hover: "yes" }), "X {\n  color: red;\n}");
+});
