@@ -410,7 +410,8 @@ tab_cell(tab) = begin
         "style" => Style.title(discarded),
         "on:click" => Select(id)
     ), [shown])]
-    tag = badge(tab) == "" ? [] : [el("span", Dict("style" => Style.badge()), [badge(tab)])]
+    # コンテナの番号の印
+    tag = badge(tab) == "" ? [] : [span((color = Theme.muted, font_size = 10px), [badge(tab)])]
     close = pinned || !selected ? [] : [el("button", Dict("title" => t(:close_tab), "style" => Style.tab_close(), "on:click" => Close(id)), [Icon.draw("xmark", 9)])]
     el("div", Dict("key" => id, "style" => Style.cell(selected, discarded, pinned), "on:click" => Select(id)),
         vcat(close, [div((display = :flex, align_items = :center, justify_content = :center, gap = 6px, min_width = 0), vcat(picture, label, tag))]))
@@ -421,7 +422,18 @@ strip(s::AppState) = begin
     shown = visible(s.tabs)
     pins = filter(x -> flag(x, :pinned), shown)
     others = filter(x -> !flag(x, :pinned), shown)
-    el("div", Dict("style" => Style.strip()), vcat([tab_cell(x) for x in pins], [tab_cell(x) for x in others]))
+    # 下段: 横のタブ列。Safari と同じ、角の丸い一本の濃い帯の中に、同じ幅のタブが並ぶ
+    div((
+        display = :flex,
+        align_items = :stretch,
+        gap = 3px,
+        margin = (0, 8px, 8px, 8px),
+        padding = 3px,
+        border_radius = 17px,
+        background_color = Theme.hover,
+        min_width = 0,
+        overflow_x = :hidden,
+    ), vcat([tab_cell(x) for x in pins], [tab_cell(x) for x in others]))
 end
 
 # タブ帯は、タブが二つ以上のときだけ出す(Safari と同じ。一つだけなら、上段だけ)
@@ -532,7 +544,16 @@ function green_menu(s::AppState)
     first = full ? menu_row(t(:exit_fullscreen), el("span", Dict("style" => Style.menu_icon()), [el("span", Dict("style" => Style.menu_tri("tl")), []), el("span", Dict("style" => Style.menu_tri("br")), [])]), ExitFullscreen()) :
         menu_row(t(:enter_fullscreen), el("span", Dict("style" => Style.menu_icon()), [el("span", Dict("style" => Style.menu_tri("tr")), []), el("span", Dict("style" => Style.menu_tri("bl")), [])]), EnterFullscreen())
     return el("div", Dict("style" => Style.menu(s.menu && s.pending == "")), [
-        el("div", Dict("style" => Style.menu_panel()), [
+        div((
+            display = :flex,
+            flex_direction = :column,
+            padding = 6px,
+            border_radius = 12px,
+            background_color = Theme.panel_bg,
+            color = Theme.panel_text,
+            border = [1px, :solid, rgba(255, 255, 255, 0.12)],
+            box_shadow = [0, 8px, 28px, rgba(0, 0, 0, 0.45)],
+        ), [
             first,
             menu_row(t(:tile_left), el("span", Dict("style" => Style.menu_icon()), [el("span", Dict("style" => Style.menu_fill("left")), [])]), nothing),
             menu_row(t(:tile_right), el("span", Dict("style" => Style.menu_icon()), [el("span", Dict("style" => Style.menu_fill("right")), [])]), nothing)
@@ -541,10 +562,11 @@ function green_menu(s::AppState)
 end
 
 # 緑の丸と、そのメニューを、一つの入れ物に(丸からメニューへ動いても離れたことにならない)
-green_item(s::AppState, marks) = el("div", Dict(
-    "style" => Style.green_holder(),
-    "on:mouseenter" => GreenEnter(),
-    "on:mouseleave" => GreenLeave()
+green_item(s::AppState, marks) = div((
+    position = :relative,
+    display = :flex,
+    on_mouseenter = GreenEnter(),
+    on_mouseleave = GreenLeave()
 ), [
     hit(fullscreen_look(s) ? ExitFullscreen() : EnterFullscreen(), el("button", Dict("title" => fullscreen_look(s) ? t(:exit_fullscreen) : t(:enter_fullscreen), "style" => Style.light("#28c840")), marks)),
     green_menu(s)
@@ -606,7 +628,15 @@ end
 
 # 拡大・縮小の行。右の小さな上下の印は、上半分で大きく、下半分で小さく(倍率は事実に無いので出さない)
 function zoom_row()
-    stepper = el("div", Dict("style" => Style.stepper()), [
+    # 拡大・縮小の印(上下の矢印)。上半分と下半分が、それぞれ押せる
+    stepper = div((
+        position = :relative,
+        display = :flex,
+        width = 20px,
+        height = 24px,
+        align_items = :center,
+        justify_content = :center,
+    ), [
         Icon.draw("chevron.up.chevron.down", 12),
         el("div", Dict("style" => Style.stepper_half(true), "on:click" => Tool("zoom-in")), []),
         el("div", Dict("style" => Style.stepper_half(false), "on:click" => Tool("zoom-out")), [])
@@ -617,11 +647,20 @@ end
 # ≡ のメニュー(Safari のページのメニュー)。「妨害要素」「拡張機能の説明」「通知」は、語彙に無いので、薄く
 function page_menu(s::AppState)
     return el("div", Dict("style" => Style.page_menu(s.pagemenu)), [
-        el("div", Dict("style" => Style.page_panel()), [
+        div((
+            display = :flex,
+            flex_direction = :column,
+            padding = 8px,
+            border_radius = 20px,
+            background_color = Theme.panel_bg,
+            color = Theme.panel_text,
+            border = [1px, :solid, rgba(255, 255, 255, 0.12)],
+            box_shadow = [0, 10px, 34px, rgba(0, 0, 0, 0.5)],
+        ), [
             page_row(t(:hide_distracting), "eye.slash", nothing, []),
             page_row(t(:describe_extensions), "plus.app", nothing, []),
             page_row(t(:get_notifications), "bell", nothing, []),
-            el("div", Dict("style" => Style.page_line()), []),
+            div((height = 1px, margin = (6px, 8px), background_color = Theme.separator), []),
             zoom_row(),
             page_row(t(:find_on_page), "doc.text.magnifyingglass", "search-in-this-page", []),
             page_row(t(:website_settings), "gearshape", "show-page-info", [])
@@ -632,9 +671,16 @@ end
 # お気に入りの一つ(角の丸い四角に、字か記号。押すと、そこへ移る)。押した瞬間(mousedown)に動くのは、
 # 欄から外れる(blur)と、パネルが閉じてしまうため
 function favorite(label, url, bg, mark, ink)
-    return el("div", Dict("style" => Style.favorite(), "on:mousedown" => Open(url)), [
+    return div((
+        display = :flex,
+        flex_direction = :column,
+        align_items = :center,
+        gap = 6px,
+        width = 72px,
+        on_mousedown = Open(url),
+    ), [
         el("div", Dict("style" => Style.favorite_tile(bg, ink)), [mark]),
-        el("span", Dict("style" => Style.favorite_label()), [label])
+        span((font_size = 13px,), [label])
     ])
 end
 
@@ -645,10 +691,16 @@ function suggest_row(r)
     url = get(r, :url, "")
     lines = searching || url == "" || url == get(r, :text, "") ?
         [el("span", Dict("style" => Style.suggest_text()), [get(r, :text, "")])] :
-        [el("span", Dict("style" => Style.suggest_text()), [get(r, :text, "")]), el("span", Dict("style" => Style.suggest_url()), [url])]
+        [el("span", Dict("style" => Style.suggest_text()), [get(r, :text, "")]), span((
+            color = Theme.muted,
+            font_size = 11px,
+            white_space = :nowrap,
+            overflow = :hidden,
+            text_overflow = :ellipsis,
+        ), [url])]
     return el("div", Dict("style" => Style.suggest_row(), "on:mousedown" => Open(get(r, :input, ""))), [
         Icon.draw(searching ? "magnifyingglass" : "globe", 14),
-        el("div", Dict("style" => Style.suggest_lines()), lines)
+        div((display = :flex, flex_direction = :column, min_width = 0, flex = 1), lines)
     ])
 end
 
@@ -676,7 +728,7 @@ function address_panel(s::AppState)
     body = typed ?
         (length(rows) > 0 ? rows : [suggest_row(Dict(:kind => "search", :text => s.draft, :input => s.draft))]) :
         [div((font_size = 20px, font_weight = 700, margin = (0, 0, 14px, 0)), [t(:favorites)]),
-         el("div", Dict("style" => Style.favorites()), [
+         div((display = :flex, gap = 14px), [
             favorite("Apple", "https://www.apple.com", "#f2f2f2", "", "#555555"),
             favorite("Bing", "https://www.bing.com", "#3b8beb", "B", "#ffffff"),
             favorite("Google", "https://www.google.com", "#ffffff", "G", "#4285f4")
@@ -689,10 +741,32 @@ end
 tool_button(name, label, mark) = el("button", Dict("title" => label, "style" => Style.tool(), "on:click" => Tool(name)), [mark])
 
 toolbar(s::AppState) = begin
-    sidebar = el("button", Dict("title" => t(:sidebar), "style" => Style.sidebar(), "on:click" => Tool("show-bookmark-sidebar")), [Icon.draw("sidebar.left", 17), Icon.draw("chevron.down", 9)])
+    # サイドバーのボタン(丸い枠の中に、窓の形の絵と ⌄)
+    sidebar = button((
+        appearance = :none,
+        display = :flex,
+        align_items = :center,
+        gap = 6px,
+        height = 34px,
+        padding = (0, 12px),
+        border_width = 0,
+        border_radius = 17px,
+        background_color = Theme.hover,
+        color = :inherit,
+        title = t(:sidebar),
+        on_click = Tool("show-bookmark-sidebar"),
+    ), [Icon.draw("sidebar.left", 17), Icon.draw("chevron.down", 9)])
     back = el("button", Dict("style" => Style.capsule_button(), "on:click" => Back()), [Icon.draw("chevron.left", 16)])
     forward = el("button", Dict("style" => Style.capsule_button(), "on:click" => Forward()), [Icon.draw("chevron.right", 16)])
-    capsule = el("div", Dict("style" => Style.capsule()), [back, el("span", Dict("style" => Style.capsule_line()), []), forward])
+    # ← → をひとつにまとめた丸い枠
+    capsule = div((
+        display = :flex,
+        align_items = :center,
+        height = 34px,
+        padding = (0, 4px),
+        border_radius = 17px,
+        background_color = Theme.hover,
+    ), [back, span((width = 1px, height = 16px, background_color = Theme.separator), []), forward])
     reload = el("button", Dict("style" => Style.button(), "on:click" => Reload()), [Icon.draw("arrow.clockwise", 14)])
     # 打っていない間は host だけ(中央)。入ったら URL 全体
     word = query_of(s.shown)
@@ -708,15 +782,18 @@ toolbar(s::AppState) = begin
         "on:blur" => Edit(false),
         "selectonfocus" => "true"
     ))
-    menu = el("div", Dict("style" => Style.page_holder(), "on:mouseleave" => PageMenu(false)), [
+    # ≡ とそのメニューの入れ物
+    menu = div((position = :relative, display = :flex, on_mouseleave = PageMenu(false)), [
         el("button", Dict("title" => t(:page_menu), "style" => Style.tool(), "on:click" => PageMenu(!s.pagemenu)), [Icon.draw("text.alignleft", 15)]),
         page_menu(s)
     ])
     glass = span((position = :absolute, left = 4px, top = 10px, color = Theme.muted, display = :flex, pointer_events = :none), [Icon.draw("magnifyingglass", 13)])
     # 入っている間は、左が ≡ のかわりに、いまのページのアイコン(打ち換えたら地球儀)
     icon = selected_icon(s.tabs)
-    site = el("div", Dict("style" => Style.site_icon()), [icon == "" || s.draft != s.shown ? Icon.draw("globe", 16) : el("img", Dict("src" => icon, "width" => "18", "height" => "18"))])
-    pill = el("div", Dict("style" => Style.pill(s.editing)), [s.editing ? site : menu, el("div", Dict("style" => Style.pill_middle()), [!s.editing && word != "" ? glass : "", address]), reload])
+    # 入っている間の、左のページのアイコン
+    site = div((display = :flex, align_items = :center, justify_content = :center, width = 34px, height = 34px), [icon == "" || s.draft != s.shown ? Icon.draw("globe", 16) : el("img", Dict("src" => icon, "width" => "18", "height" => "18"))])
+    # 欄の真ん中。入力欄は、この真ん中いっぱいに広げる(クリックできる範囲を、欄の高さいっぱいに)。🔍 は、その上に重ねる
+    pill = el("div", Dict("style" => Style.pill(s.editing)), [s.editing ? site : menu, div((position = :relative, flex = 1, min_width = 0, height = 34px), [!s.editing && word != "" ? glass : "", address]), reload])
     share = el("button", Dict("id" => "nora-safari-ui-share-anchor", "title" => t(:share), "style" => Style.tool(), "on:click" => Tool("share-page")), [Icon.draw("square.and.arrow.up", 17)])
     add = el("button", Dict("title" => t(:new_tab), "style" => Style.tool(), "on:click" => NewTab()), [Icon.draw("plus", 17)])
     overview = tool_button("open-firefox-view", t(:tab_overview), Icon.draw("square.on.square", 17))

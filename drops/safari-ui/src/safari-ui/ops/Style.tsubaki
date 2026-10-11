@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 #
 # 見た目は、字ではなくデータ。CSS にするのは殻で、この drop は生の CSS を持たない。
+# ここに書くのは、条件で変わる見た目と、何度も使う見た目だけ(名前をつけて使い回す)。
+# 基本の見た目は、safari-ui.tsubaki の中で、その場に書く: div((display = :flex, gap = 4px), kids)
 # 色は Theme(殻の語彙)から取る。ブラウザのテーマに従う。
 #
 # Safari の並び: 上段は、サイドバー(なし)・← →・中央のアドレスの丸い欄・⟳ と +。
@@ -98,11 +100,6 @@ module Style
         :box_shadow => editing ? [0, 0, 0, 3px, rgba(61, 118, 188, 0.85)] : nothing,
     )
 
-    # 入っている間の、左のページのアイコン
-    site_icon() = Dict(:display => :flex, :align_items => :center, :justify_content => :center, :width => 34px, :height => 34px)
-
-    # 下に開くパネル(お気に入りも候補も、Safari と同じ、欄より少し広いだけ。欄の 1.26 倍)。
-    # 欄の真下に中央そろえ。お気に入り(打つ前)は、縦に大きい
     address_panel(bar, narrow) = Dict(
         :position => :absolute,
         :left => 50pct,
@@ -119,8 +116,6 @@ module Style
         :border => [1px, :solid, rgba(255, 255, 255, 0.1)],
         :box_shadow => [0, 14px, 44px, rgba(0, 0, 0, 0.5)],
     )
-    favorites() = Dict(:display => :flex, :gap => 14px)
-    favorite() = Dict(:display => :flex, :flex_direction => :column, :align_items => :center, :gap => 6px, :width => 72px)
     favorite_tile(bg, ink) = Dict(
         :display => :flex,
         :align_items => :center,
@@ -132,32 +127,10 @@ module Style
         :color => ink,
         :font_size => 40px,
     )
-    favorite_label() = Dict(:font_size => 13px)
     suggest_head() = Dict(:font_size => 12px, :color => Theme.muted, :padding => (8px, 10px, 4px, 10px))
-    suggest_lines() = Dict(:display => :flex, :flex_direction => :column, :min_width => 0, :flex => 1)
     suggest_text() = Dict(:white_space => :nowrap, :overflow => :hidden, :text_overflow => :ellipsis)
-    suggest_url() = Dict(:color => Theme.muted, :font_size => 11px, :white_space => :nowrap, :overflow => :hidden, :text_overflow => :ellipsis)
     suggest_row() = Dict(:display => :flex, :align_items => :center, :gap => 10px, :min_height => 30px, :padding => (4px, 10px), :border_radius => 8px, :font_size => 14px, :min_width => 0, ":hover" => Dict(:background_color => Theme.hover))
 
-    # 欄の真ん中。入力欄は、この真ん中いっぱいに広げる(クリックできる範囲を、欄の高さいっぱいに)。🔍 は、その上に重ねる
-    pill_middle() = Dict(:position => :relative, :flex => 1, :min_width => 0, :height => 34px)
-
-    # サイドバーのボタン(丸い枠の中に、窓の形の絵と ⌄)
-    sidebar() = Dict(
-        :appearance => :none,
-        :display => :flex,
-        :align_items => :center,
-        :gap => 6px,
-        :height => 34px,
-        :padding => (0, 12px),
-        :border_width => 0,
-        :border_radius => 17px,
-        :background_color => Theme.hover,
-        :color => :inherit,
-    )
-
-    # ← → をひとつにまとめた丸い枠
-    capsule() = Dict(:display => :flex, :align_items => :center, :height => 34px, :padding => (0, 4px), :border_radius => 17px, :background_color => Theme.hover)
     capsule_button() = Dict(
         :appearance => :none,
         :border_width => 0,
@@ -170,9 +143,6 @@ module Style
         :height => 30px,
         :padding => 0,
     )
-    capsule_line() = Dict(:width => 1px, :height => 16px, :background_color => Theme.separator)
-
-    # 右の道具(共有・+・タブ一覧)
     tool() = Dict(
         :appearance => :none,
         :border_width => 0,
@@ -188,10 +158,6 @@ module Style
         ":hover" => Dict(:background_color => Theme.hover),
     )
 
-    # ≡ とそのメニューの入れ物
-    page_holder() = Dict(:position => :relative, :display => :flex)
-
-    # ページのメニュー。≡ の下に開く(Safari と同じ、深い灰色の丸い箱)。閉じているときは見えず、触れない
     page_menu(open) = Dict(
         :position => :absolute,
         :left => -6px,
@@ -201,16 +167,6 @@ module Style
         :opacity => open ? 1 : 0,
         :pointer_events => open ? nothing : :none,
         :transition => [:opacity, 0.12s, :ease],
-    )
-    page_panel() = Dict(
-        :display => :flex,
-        :flex_direction => :column,
-        :padding => 8px,
-        :border_radius => 20px,
-        :background_color => Theme.panel_bg,
-        :color => Theme.panel_text,
-        :border => [1px, :solid, rgba(255, 255, 255, 0.12)],
-        :box_shadow => [0, 10px, 34px, rgba(0, 0, 0, 0.5)],
     )
     page_row(disabled) = Dict(
         :display => :flex,
@@ -225,9 +181,6 @@ module Style
         ":hover" => Dict(:background_color => disabled ? nothing : Theme.hover),
     )
     page_label() = Dict(:flex => 1)
-    page_line() = Dict(:height => 1px, :margin => (6px, 8px), :background_color => Theme.separator)
-    # 拡大・縮小の印(上下の矢印)。上半分と下半分が、それぞれ押せる
-    stepper() = Dict(:position => :relative, :display => :flex, :width => 20px, :height => 24px, :align_items => :center, :justify_content => :center)
     stepper_half(top) = Dict(:position => :absolute, :left => 0, :right => 0, :top => top ? 0 : 12px, :height => 12px)
 
     # 欄の中の字。欄の色のまま、枠も地も持たない。字は中央
@@ -249,20 +202,6 @@ module Style
     )
 
 
-    # 下段: 横のタブ列。Safari と同じ、角の丸い一本の濃い帯の中に、同じ幅のタブが並ぶ
-    strip() = Dict(
-        :display => :flex,
-        :align_items => :stretch,
-        :gap => 3px,
-        :margin => (0, 8px, 8px, 8px),
-        :padding => 3px,
-        :border_radius => 17px,
-        :background_color => Theme.hover,
-        :min_width => 0,
-        :overflow_x => :hidden,
-    )
-
-    # タブ一つ。同じ幅で、選んでいるものだけ一段明るい丸い札
     cell(selected, discarded, pinned) = Dict(
         :position => :relative,
         :display => :flex,
@@ -318,12 +257,6 @@ module Style
     # タブのアイコン。16px に決めておく(大きさを props に書いても、CSS が勝つ)
     icon() = Dict(:width => 16px, :height => 16px, :min_width => 16px, :flex => :none)
 
-    # コンテナの番号の印
-    badge() = Dict(:color => Theme.muted, :font_size => 10px)
-
-    # 緑の丸と、その下のメニューの入れ物
-    green_holder() = Dict(:position => :relative, :display => :flex)
-
     # メニュー。上に 8px の透明な余白を持つ(丸から動いても、触れたままになる)。
     # 出るときは少し待ってから(0.45 秒)、0.45 秒かけて現れる。消えるときはすぐ
     menu(open) = Dict(
@@ -336,17 +269,6 @@ module Style
         :opacity => open ? 1 : 0,
         :pointer_events => open ? nothing : :none,
         :transition => open ? [:opacity, 0.45s, :ease, 0.45s] : [:opacity, 0.08s, :ease],
-    )
-
-    menu_panel() = Dict(
-        :display => :flex,
-        :flex_direction => :column,
-        :padding => 6px,
-        :border_radius => 12px,
-        :background_color => Theme.panel_bg,
-        :color => Theme.panel_text,
-        :border => [1px, :solid, rgba(255, 255, 255, 0.12)],
-        :box_shadow => [0, 8px, 28px, rgba(0, 0, 0, 0.45)],
     )
 
     menu_row(disabled) = Dict(
