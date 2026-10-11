@@ -412,7 +412,25 @@ tab_cell(tab) = begin
     ), [shown])]
     # コンテナの番号の印
     tag = badge(tab) == "" ? [] : [span((color = Theme.muted, font_size = 10px), [badge(tab)])]
-    close = pinned || !selected ? [] : [el("button", Dict("title" => t(:close_tab), "style" => Style.tab_close(), "on:click" => Close(id)), [Icon.draw("xmark", 9)])]
+    # 選んでいるタブの左の ×
+    close = pinned || !selected ? [] : [button((
+        position = :absolute,
+        left = 6px,
+        appearance = :none,
+        border_width = 0,
+        background_color = :transparent,
+        color = :inherit,
+        display = :flex,
+        align_items = :center,
+        justify_content = :center,
+        padding = 0,
+        width = 18px,
+        height = 18px,
+        border_radius = 9px,
+        hover = (background_color = Theme.hover,),
+        title = t(:close_tab),
+        on_click = Close(id),
+    ), [Icon.draw("xmark", 9)])]
     el("div", Dict("key" => id, "style" => Style.cell(selected, discarded, pinned), "on:click" => Select(id)),
         vcat(close, [div((display = :flex, align_items = :center, justify_content = :center, gap = 6px, min_width = 0), vcat(picture, label, tag))]))
 end
@@ -698,7 +716,18 @@ function suggest_row(r)
             overflow = :hidden,
             text_overflow = :ellipsis,
         ), [url])]
-    return el("div", Dict("style" => Style.suggest_row(), "on:mousedown" => Open(get(r, :input, ""))), [
+    return div((
+        display = :flex,
+        align_items = :center,
+        gap = 10px,
+        min_height = 30px,
+        padding = (4px, 10px),
+        border_radius = 8px,
+        font_size = 14px,
+        min_width = 0,
+        hover = (background_color = Theme.hover,),
+        on_mousedown = Open(get(r, :input, "")),
+    ), [
         Icon.draw(searching ? "magnifyingglass" : "globe", 14),
         div((display = :flex, flex_direction = :column, min_width = 0, flex = 1), lines)
     ])
@@ -767,7 +796,20 @@ toolbar(s::AppState) = begin
         border_radius = 17px,
         background_color = Theme.hover,
     ), [back, span((width = 1px, height = 16px, background_color = Theme.separator), []), forward])
-    reload = el("button", Dict("style" => Style.button(), "on:click" => Reload()), [Icon.draw("arrow.clockwise", 14)])
+    # ⟳ のボタン。丸く、触れると濃くなる
+    reload = button((
+        appearance = :none,
+        border_width = 0,
+        background_color = :transparent,
+        color = :inherit,
+        font_size = 16px,
+        min_width = 26px,
+        height = 26px,
+        padding = (0, 6px),
+        border_radius = 6px,
+        hover = (background_color = Theme.hover,),
+        on_click = Reload(),
+    ), [Icon.draw("arrow.clockwise", 14)])
     # 打っていない間は host だけ(中央)。入ったら URL 全体
     word = query_of(s.shown)
     shown = s.editing ? s.draft : (word == "" ? host_of(s.shown) : word)

@@ -182,6 +182,8 @@ const b = [...document.querySelectorAll(".titlebar-buttonbox-container")].map(e 
   CSS・属性・イベントを名前で並べる(`std` の `h` / `div` / `span` / `button` / `img` / `input`)。振り分けは殻
   (`std-actor/src/lib/unify.ts`): `on_*` はイベント、abi の props の名前は属性、それ以外は CSS(width / height / flex は CSS)。
   値が `nothing` の名前は、書かなかったのと同じ。
+- **疑似クラス**: `hover = (background_color = Theme.hover,)`(`active`、`focus`、`focus_visible`、`focus_within` も)。
+  Style の Dict の中でも、`:hover => Dict(…)` と、引用符なしで書ける(値が style のときだけ疑似クラスになる)。
 - **名前をつけて使い回す見た目**(条件で変わる、何度も出る)だけ、`Style.tsubaki` に書いて `Dict("style" => Style.x())`。
 - **値は型で**: キーワードは `:flex_end`(`_` は `-` になる)、複合の値は並び(`[1px, :solid, rgba(255, 255, 255, 0.1)]`、
   `[:opacity, 0.12s, :ease]`)、関数は `rgba` / `rgb` / `minmax` / `rotate` / `brightness` / `linear_gradient`(`Fn`)。
