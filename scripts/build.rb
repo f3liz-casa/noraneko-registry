@@ -422,6 +422,17 @@ if sheets.any?
     # (合わせるためではなく、気づくためのもの)。
     ok = system("ruby", File.join(root, "scripts/drop-test.rb"), dir, *sheets)
     abort "#{name}: golden と違う答えが出ている" unless ok
+
+    # style の CSS(殻が出す字)・属性・イベントの名前。golden の形が変わっても(`Dict` を `div((…), kids)` に
+    # 書き換えても)、これが同じなら、見た目は同じ。基準(tests/css.snapshot)がある drop だけ。
+    # 殻が CSS の名前の綴りの間違いを見つけたときも、ここで落ちる。
+    snap = File.join(dir, "tests", "css.snapshot")
+    golden = Dir.glob(File.join(dir, "tests", "*.out")).min
+    if File.exist?(snap) && golden
+      ok = system("mise", "exec", "--", "deno", "run", "-A", File.join(root, "scripts/css-snapshot.ts"), golden, "--check")
+      abort "#{name}: 殻が出す CSS が、基準(tests/css.snapshot)と違う。意図した変更なら、" \
+            "deno run -A scripts/css-snapshot.ts #{golden} --record で取り直す" unless ok
+    end
   end
 end
 

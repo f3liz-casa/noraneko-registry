@@ -94,10 +94,32 @@ end
 # 単位の名前は短いので、`s`(秒)のように、うっかり変数名とぶつかりやすいものも
 # ある。関数の中の `s = ...` は外を覆うので、そこは困らない。
 
+# 長さは型で分ける(Julia の流儀)。`Len` は数と単位、`Calc` は単位のちがうものを
+# 混ぜた式。足し引きは多重ディスパッチで書いてあって、**同じ単位どうしなら `Len` の
+# まま、ちがえば `Calc`**(CSS の `calc()`)になる。`min` / `max` も同じ名前の method。
+#
+#     10px + 4px             → 14px
+#     100vw - 20px           → calc(100vw - 20px)
+#     min(80vw, 1100px)      → min(80vw, 1100px)
+#     -20px                  → -20px(前置きの `-` は parser が `0 - x` に畳む)
+#
+# 掛け算や割り算は、数との間だけ(`Len` のみ)。式どうしの掛け算は CSS にも無い。
+
+abstract type Length end
+
 "数と単位。style の値として、殻が CSS に印字する"
-struct Len
+struct Len <: Length
     n
     unit
+end
+
+"""
+単位のちがう長さの式。fn は :calc / :min / :max。
+:calc の terms は、単位ごとに一つに畳んだ Len(符号つき)と、min / max の Calc。
+"""
+struct Calc <: Length
+    fn
+    terms
 end
 
 function *(n::Int, u::Symbol)
@@ -108,6 +130,160 @@ function *(n::Float64, u::Symbol)
     return Len(n, u)
 end
 
+# calc の足し合わせで、一つの項として並ぶもの
+function calc_terms(a::Len)
+    return [a]
+end
+
+function calc_terms(a::Calc)
+    if a.fn == :calc
+        return a.terms
+    end
+    return [a]
+end
+
+# 符号を替えた項。min / max は符号を持てないので、式の中で引く形は断る
+function calc_negate(ts)
+    out = []
+    for t in ts
+        if !isa(t, Len)
+            error("Length: " * string(t.fn) * "(...) は引けない(式を分けて書く)")
+        end
+        push!(out, Len(-t.n, t.unit))
+    end
+    return out
+end
+
+# 項を、単位ごとに足して畳む。一つの Len に畳めたら Len に戻る
+function calc_of(ts)
+    lens = []
+    others = []
+    for t in ts
+        if isa(t, Len)
+            merged = false
+            for i in 1:length(lens)
+                if lens[i].unit == t.unit
+                    lens[i] = Len(lens[i].n + t.n, t.unit)
+                    merged = true
+                end
+            end
+            if !merged
+                push!(lens, t)
+            end
+        else
+            push!(others, t)
+        end
+    end
+    out = vcat(lens, others)
+    if length(out) == 1 && isa(out[1], Len)
+        return out[1]
+    end
+    return Calc(:calc, out)
+end
+
+function +(a::Length, b::Length)
+    return calc_of(vcat(calc_terms(a), calc_terms(b)))
+end
+
+function -(a::Length, b::Length)
+    return calc_of(vcat(calc_terms(a), calc_negate(calc_terms(b))))
+end
+
+# 前置きの `-` は、parser が `0 - x` に畳む。だから `-20px` は `0 - 20px`。
+# 0 から引くときだけ、符号を替えたものとして受ける(`5 - 3px` は単位がちがうので断る)。
+function -(z::Int, b::Length)
+    if z != 0
+        error("Length: 数 " * string(z) * " から長さは引けない")
+    end
+    return calc_of(calc_negate(calc_terms(b)))
+end
+
+# 数との掛け算・割り算(`2 * (100vw - 20px)`、`(100vw - 20px) / 2`)
+function calc_scale(ts, k)
+    out = []
+    for t in ts
+        if !isa(t, Len)
+            error("Length: " * string(t.fn) * "(...) には掛けられない")
+        end
+        push!(out, Len(t.n * k, t.unit))
+    end
+    return out
+end
+
+function *(k::Int, a::Length)
+    return calc_of(calc_scale(calc_terms(a), k))
+end
+
+function *(k::Float64, a::Length)
+    return calc_of(calc_scale(calc_terms(a), k))
+end
+
+function *(a::Length, k::Int)
+    return k * a
+end
+
+function *(a::Length, k::Float64)
+    return k * a
+end
+
+function /(a::Length, k::Int)
+    return calc_of(calc_scale(calc_terms(a), 1 / k))
+end
+
+function /(a::Length, k::Float64)
+    return calc_of(calc_scale(calc_terms(a), 1 / k))
+end
+
+# min / max。同じ単位の Len どうしは数で決まるので、そのまま Len を返す
+function min(a::Length, b::Length)
+    if isa(a, Len) && isa(b, Len) && a.unit == b.unit
+        return Len(min(a.n, b.n), a.unit)
+    end
+    return Calc(:min, [a, b])
+end
+
+function max(a::Length, b::Length)
+    if isa(a, Len) && isa(b, Len) && a.unit == b.unit
+        return Len(max(a.n, b.n), a.unit)
+    end
+    return Calc(:max, [a, b])
+end
+
+"""
+CSS の関数の値: `rgba(0, 0, 0, 0.5)`、`minmax(0, 1fr)`、`rotate(45deg)` …。
+name は殻の許可リストにあるものだけ(知らない名前は印字しない)。args の数は単位なしのまま印字される
+"""
+struct Fn
+    name
+    args
+end
+
+# よく使う関数。`:border => [1px, :solid, rgba(255, 255, 255, 0.1)]` のように、文字列を書かずに値を組む。
+# 複合の値(border、transition、box-shadow …)は、`[1px, :solid, color]` のような並びで書く(空白でつながる)。
+# キーワードは `:flex_end`(_ は - になる)。
+rgb(r, g, b) = Fn(:rgb, [r, g, b])
+rgba(r, g, b, a) = Fn(:rgba, [r, g, b, a])
+minmax(a, b) = Fn(:minmax, [a, b])
+rotate(angle) = Fn(:rotate, [angle])
+brightness(x) = Fn(:brightness, [x])
+linear_gradient(direction, from, to) = Fn(:linear_gradient, [direction, from, to])
+
+# --- HTML と CSS を一か所で ---------------------------------------------------
+# `div((display = :flex, gap = 4px, on_click = Tool("x")), [kids])`: 先頭の NamedTuple に、CSS・属性・
+# イベントを、名前で並べる。振り分けは殻(unify.ts): `on_click` はイベント、`title` / `src` など abi の
+# props の名前は属性、それ以外は CSS(width / height / flex は、CSS)。値が nothing の名前は、書かなかったのと同じ。
+# 何度も使う、条件で変わる見た目は、今までどおり Style に名前をつけて `Dict("style" => Style.x())` でも書ける。
+h(tag, props, kids) = el(tag, Dict("__u" => props), kids)
+h(tag, props) = h(tag, props, [])
+div(props, kids) = h("div", props, kids)
+div(props) = h("div", props, [])
+span(props, kids) = h("span", props, kids)
+span(props) = h("span", props, [])
+button(props, kids) = h("button", props, kids)
+button(props) = h("button", props, [])
+img(props) = h("img", props, [])
+input(props) = h("input", props, [])
+
 px = :px
 pct = :pct
 em = :em
@@ -116,6 +292,10 @@ fr = :fr
 s = :s
 ms = :ms
 deg = :deg
+vw = :vw
+vh = :vh
+vmin = :vmin
+vmax = :vmax
 
 # --- 色の棚 --------------------------------------------------------------------
 # `var(--toolbar-bgcolor, var(--toolbar-background-color))` を毎回書かないための棚。
@@ -219,7 +399,7 @@ end
 #
 # 既定が **空ではなく一つ**なのは、殻が「anchors が空の並び」を「どこにも置かない」
 # と読むから -- `Setup()` と書いた人が待っているのは、それではない。
-# 見ていてほしい出来事。いまタブだけ。並べられる名前は abi/v1.json の tab_events
+# 見ていてほしい出来事。タブと全画面。並べられる名前は abi/v1.json の tab_events
 # ("open" / "close" / "select" / "move" / "attr" / "restore" / "dblclick")で、
 # どれか一つでも並べたら drop.toml に `tabs = "read"` が要る。
 #
@@ -227,11 +407,18 @@ end
 #
 # 出来事は一つの action にまとまって来る:
 #   Dict("__type" => "TabsChanged", "kind" => …, "tab" => そのタブ, "tabs" => 一覧)
+# 全画面の出来事も聞ける(abi/v1.json の fullscreen_events: "state" / "reveal")。
+# タブと違って permission は要らない(窓の見かけの量だけで、中身は乗らない)。
+#
+#     watch = Watch(fullscreen = ["state", "reveal"])
+#
+#   Dict("__type" => "FullscreenChanged", "kind" => …, "full" => 全画面か, "reveal" => 降りた量(px))
 "見ていてほしい出来事"
 struct Watch
     tabs
-    function Watch(; tabs = [])
-        return new(tabs)
+    fullscreen
+    function Watch(; tabs = [], fullscreen = [])
+        return new(tabs, fullscreen)
     end
 end
 
@@ -436,6 +623,46 @@ end
 "そのタブを閉じる(`tabs = \"close\"`)"
 struct CloseTab
     tab
+end
+
+"""
+本物のアドレスバーに字を入れ、出てくる候補を action で受け取る(`urlbar = true`)。
+返事は、action の名前の Dict で、results に候補の並びが入る。候補は Dict で、
+kind(search / url / tab / other)、text(出す字)、url、input(押したときに Enter で渡す字)。
+字が空なら、候補をやめる
+"""
+struct UrlbarSuggest
+    text
+    action
+end
+
+"""
+macOS のアプリメニュー(一番左)の中身を、並びで決める(`app_menu = true`)。すぐ反映される。
+items は Dict の並び:
+`Dict("native" => "about")` 本体の項目(about / settings / services / hideApp / hideOthers / showAll / quit …)、
+`Dict("sep" => true)` 区切り線、`Dict("id" => "ext", "label" => "…", "enabled" => true)` drop の項目
+(key / modifiers / symbol も付けられる)。並べなかった本体の項目は出ない。押されたら、action の名前の Dict で `id` が返る。
+本体の native に dylib が無いときは、何も起きない
+"""
+struct AppMenu
+    items
+    action
+end
+
+"本物のアドレスバーに字を入れて Enter を押す(`urlbar = true`)"
+struct UrlbarEnter
+    text
+end
+
+"いま見ているタブを、URL(または検索語)へ移す(`navigate = true`)"
+struct LoadURL
+    url
+end
+
+"そのタブを、並びの index の位置へ動かす(`tabs = \"write\"`)"
+struct MoveTab
+    tab
+    index
 end
 
 """

@@ -54,10 +54,44 @@ import type { ContentCtx } from "../_shared/defineActor.ts";
 import { toPreact, type Action, type VNode, type ViewPolicy } from "./vnode.ts";
 import { makeSheet, type Sheet } from "./style.ts";
 import abi from "../abi.json" with { type: "json" };
-import { COMMANDS } from "./commands.ts";
+import { hideOsBand, showOsBand } from "./macBand.ts";
+import { setAppMenu } from "./macMenu.ts";
+import { BAR_COMMANDS, COMMANDS } from "./commands.ts";
 
 /** 設定の頁(about:nora:settings)。ここだけが `at: "settings"` の置き場所 */
 const SETTINGS_PAGE: string = abi.settings_page;
+// タブのアイコン(tab.image)に許す形。画像の URL と同じ線(props.url_schemes / url_prefixes)
+/**
+ * アドレス欄の字を、移す先の URL にする。http(s) と about: の白紙・新しいタブだけ。
+ * 空白の無い「かたち」の字はドメインとみなして https:// を付ける。ほかは既定の検索へ。
+ * 外に出られるのは web と検索だけ(file:・chrome: などは、字が何であっても通らない)。
+ */
+const loadTarget = (text: string): string | null => {
+  if (text === "") return null;
+  if (/^https?:\/\//.test(text)) return text;
+  if (text === "about:newtab" || text === "about:blank") return text;
+  if (/^[a-z]+:/i.test(text)) return null;
+  if (/^[^\s/]+\.[^\s]+$/.test(text)) return "https://" + text;
+  try {
+    const engine = (Services as unknown as { search: { getDefault(): any } }).search.getDefault();
+    const submission = engine.getSubmission(text);
+    const spec = submission?.uri?.spec as string | undefined;
+    return spec && /^https:\/\//.test(spec) ? spec : null;
+  } catch {
+    return null;
+  }
+};
+/** 本物のアドレスバーの候補(UrlbarResult)を、drop が読める小さな形に */
+const suggestions = (results: Array<{ type: number; payload?: Record<string, unknown> }>): unknown[] =>
+  results.slice(0, 8).map((r) => {
+    const p = r.payload ?? {};
+    const kind = r.type === 2 ? "search" : r.type === 3 ? "url" : r.type === 1 ? "tab" : "other";
+    const url = String(p.url ?? "");
+    const text = kind === "search" ? String(p.suggestion ?? p.query ?? "") : String(p.title ?? "") || url;
+    return { kind, text, url, input: kind === "search" ? text : url || text };
+  }).filter((r) => r.text !== "");
+const iconOk = (url: string): boolean =>
+  [...abi.props.url_schemes, ...abi.props.url_prefixes].some((p) => url.startsWith(p));
 
 interface Anchor {
   /** the name `view` answers with when there are several. The only one may leave it out ("main"). */
@@ -87,7 +121,7 @@ interface Anchor {
    * されたタブの目印が host に写る -- drop はその目印で CSS を書けて、popup が
    * 塗られる前に worker を往復しなくていい。
    */
-  at?: "after" | "before" | "parent" | "keyset" | "settings" | "toolbar" | "menu";
+  at?: "after" | "before" | "above" | "parent" | "keyset" | "settings" | "toolbar" | "menu";
   /** `at: "toolbar"` only: which CustomizableUI area to start in (abi の toolbar_areas) */
   area?: string;
   /** `at: "menu"` only: which of the browser's menupopups (abi の menus) */
@@ -113,10 +147,11 @@ interface Setup {
    */
   prefs_json?: string[];
   /**
-   * 見ていてほしい出来事。いまタブだけ(abi の tab_events)。一つでも並べたら
-   * drop.toml に `tabs = "read"` が要る -- 出来事にはタブそのものが乗ってくるので。
+   * 見ていてほしい出来事。タブ(abi の tab_events)と、全画面(abi の fullscreen_events)。
+   * タブは、一つでも並べたら drop.toml に `tabs = "read"` が要る -- 出来事にはタブ
+   * そのものが乗ってくるので。全画面は、窓の見かけの量だけなので permission は要らない。
    */
-  watch?: { tabs?: string[] };
+  watch?: { tabs?: string[]; fullscreen?: string[] };
   /**
    * 読み戻す覚書の鍵。SessionStore の per-tab value は鍵で一つずつ訊くものなので、
    * 「どの鍵を持っている drop か」を先に言ってもらう。鍵を長くする
@@ -366,6 +401,9 @@ export async function runTsubakiActor(
       discarded: tab.hasAttribute("pending"),
       group: t.group?.id ?? "",
       container: tab.getAttribute("usercontextid") ?? "",
+      // アイコンは、殻が画像として許す URL の形だけ。それ以外は空(abi の props と同じ線)
+      image: iconOk(tab.getAttribute("image") ?? "") ? (tab.getAttribute("image") ?? "") : "",
+      busy: tab.hasAttribute("busy"),
       values,
     };
   };
@@ -435,6 +473,35 @@ export async function runTsubakiActor(
       if (closing) return;
       for (const tab of allTabs()) if (folded.has(tab)) foldTab(tab, false);
     });
+  }
+
+  // drop が出し入れしたバー → 最初に触る前に畳まれていたか。外されたら、その状態に戻す
+  const barsBefore = new Map<string, boolean>();
+  let leaving = false;
+  ctx.io.listen(window, "unload", () => {
+    leaving = true;
+  });
+  ctx.io.defer(() => {
+    if (leaving) return;
+    const win = window as unknown as { setToolbarVisibility?: (n: Element, v: boolean, p: boolean, a: boolean) => void };
+    for (const [id, wasCollapsed] of barsBefore) {
+      const el = window.document.getElementById(id) as { collapsed?: boolean } | null;
+      if (!el || !win.setToolbarVisibility) continue;
+      // まだ drop が変えたままのものだけ戻す(人が自分で出し入れしたものには触らない)
+      if ((el.collapsed === true) === wasCollapsed) continue;
+      win.setToolbarVisibility(el, wasCollapsed !== true, true, false);
+    }
+  });
+
+  // replace_bars = true: この窓の横のバーを、drop が描く UI に譲る。外したら戻る(上の defer)
+  if (policy.replaceBars) {
+    for (const id of ["TabsToolbar", "nav-bar"]) {
+      const el = window.document.getElementById(id) as { collapsed?: boolean } | null;
+      const win = window as unknown as { setToolbarVisibility?: (n: Element, v: boolean, p: boolean, a: boolean) => void };
+      if (!el || !win.setToolbarVisibility) continue;
+      if (!barsBefore.has(id)) barsBefore.set(id, el.collapsed === true);
+      if (el.collapsed !== true) win.setToolbarVisibility(el, false, false, false);
+    }
   }
 
   /** 目印 / 覚書の、短い名前を、本当の名前に。読めない名前は付けない */
@@ -629,6 +696,52 @@ export async function runTsubakiActor(
   };
 
   /** The whole vocabulary of "do this" a Tsubaki actor has. Anything else: write an actor.ts. */
+  // 本物のアドレスバーの候補。drop が打った字を入れて、出てくる候補を action で返す。
+  // 本物のアドレスバーは隠れていて、候補の panel も見えない(欄から出たら、閉じる)
+  let suggestAction = "";
+  let suggestListener: object | null = null;
+  const suggest = (text: string, action: string): void => {
+    const bar = (window as unknown as {
+      gURLBar?: {
+        value: string;
+        view: { close(): void };
+        controller: { addListener(l: object): void; removeListener(l: object): void; cancelQuery(): void };
+        startQuery(o: object): void;
+        handleRevert?(): void;
+      };
+    }).gURLBar;
+    if (!bar) return;
+    try {
+      if (!suggestListener) {
+        suggestListener = {
+          onQueryResults: (queryContext: { results: Array<{ type: number; payload?: Record<string, unknown> }> }) => {
+            // 閉じるのは、欄から出たとき(下)。途中で閉じると、走っている検索が止まる
+            if (suggestAction !== "") dispatch({ __type: suggestAction, results: suggestions(queryContext.results) });
+          },
+        };
+        bar.controller.addListener(suggestListener);
+        // drop を外す・入れ直すときは、聞き耳を外す(残すと、古い版が本物のアドレスバーの検索に居座る)
+        const listener = suggestListener;
+        ctx.io.defer(() => {
+          suggestAction = "";
+          try { bar.controller.removeListener(listener); } catch { /* 窓が閉じていれば要らない */ }
+        });
+      }
+      if (text === "") {
+        suggestAction = "";
+        bar.controller.cancelQuery();
+        bar.view.close();
+        if (bar.handleRevert) bar.handleRevert();
+        return;
+      }
+      suggestAction = action;
+      bar.value = text;
+      bar.startQuery({ searchString: text, allowAutofill: false, event: null });
+    } catch (e) {
+      console.warn("[tsubaki-actor] UrlbarSuggest で転んだ:", e);
+    }
+  };
+
   const perform = (effect: Action): void => {
     note(
       String(effect.__type),
@@ -729,8 +842,18 @@ export async function runTsubakiActor(
           console.warn(`[tsubaki-actor] 表に無い命令: ${name}(abi/v1.json の commands)`);
           return;
         }
+        // 出し入れするバーは、drop が最初に触る前の状態を覚えておく(外すとき戻すため)
+        const bar = BAR_COMMANDS[name];
+        if (bar && !barsBefore.has(bar)) {
+          const el = window.document.getElementById(bar) as { collapsed?: boolean } | null;
+          if (el) barsBefore.set(bar, el.collapsed === true);
+        }
+        const toggling = name === "toggle-fullscreen" && policy.ownFullscreenReveal === true;
+        const entering = window.fullScreen !== true;
+        const eventsBefore = fullscreenEvents;
         try {
           run(window);
+          if (toggling) transitionStarted(entering ? "enter" : "exit", fullscreenEvents !== eventsBefore);
         } catch (e) {
           // 版によっては呼び先が無い。view も、同じ frame の他の effect も止めない
           console.warn(`[tsubaki-actor] 命令が通らなかった: ${name}`, e);
@@ -801,6 +924,69 @@ export async function runTsubakiActor(
           fn.call(gb, tab);
         } catch (e) {
           console.warn("[tsubaki-actor] タブを固定 / 解除するところで転んだ:", e);
+        }
+        return;
+      }
+      case "AppMenu": {
+        if (!policy.appMenu) return refuse("AppMenu", "app_menu");
+        const action = String(effect.action ?? "");
+        // label は t(:鍵) でも渡せる(strings.toml から、ロケールに合わせて)
+        const items = (Array.isArray(effect.items) ? (effect.items as Array<Record<string, unknown>>) : []).map((item) => {
+          const label = item.label as { __type?: string; key?: string } | string | undefined;
+          return typeof label === "object" && label?.__type === "T"
+            ? { ...item, label: viewPolicy.text?.[String(label.key)] ?? String(label.key) }
+            : item;
+        });
+        // 押されたら、その action へ、id を持たせて返す(UrlbarSuggest と同じ形)
+        setAppMenu(items, (id) => { if (action !== "") dispatch({ __type: action, id }); }, ctx.io.defer);
+        return;
+      }
+      case "UrlbarSuggest": {
+        if (!policy.urlbar) return refuse("UrlbarSuggest", "urlbar");
+        suggest(String(effect.text ?? ""), String(effect.action ?? ""));
+        return;
+      }
+      case "UrlbarEnter": {
+        if (!policy.urlbar) return refuse("UrlbarEnter", "urlbar");
+        const text = String(effect.text ?? "").trim();
+        const bar = (window as unknown as { gURLBar?: { focus(): void; value: string; handleCommand(e: Event): void } }).gURLBar;
+        if (!text || !bar) return;
+        try {
+          // 本物のアドレスバーに字を入れて、Enter(本体が、about: も検索もキーワードも、いつもの通りに扱う)
+          bar.focus();
+          bar.value = text;
+          bar.handleCommand(new KeyboardEvent("keydown", { key: "Enter" }));
+        } catch (e) {
+          console.warn("[tsubaki-actor] UrlbarEnter で転んだ:", e);
+        }
+        return;
+      }
+      case "LoadURL": {
+        if (!policy.navigate) return refuse("LoadURL", "navigate");
+        const url = loadTarget(String(effect.url ?? "").trim());
+        const gb = browser() as unknown as { selectedBrowser?: { loadURI?: (u: unknown, o: object) => void } } | null;
+        if (!url || !gb?.selectedBrowser?.loadURI) return;
+        try {
+          gb.selectedBrowser.loadURI(Services.io.newURI(url), {
+            triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+          });
+        } catch (e) {
+          console.warn("[tsubaki-actor] LoadURL で転んだ:", e);
+        }
+        return;
+      }
+      case "MoveTab": {
+        if (!mayWriteTabs("MoveTab")) return;
+        const tab = tabOf(String(effect.tab ?? ""));
+        const gb = browser() as unknown as { moveTabTo?: (t: Element, o: object) => void; tabs?: unknown[] } | null;
+        if (!tab || !gb?.moveTabTo) return;
+        // 並びの外へは出さない。固定したものの並びは、本体が守る(moveTabTo の中で)
+        const last = Math.max(0, (gb.tabs?.length ?? 1) - 1);
+        const to = Math.min(Math.max(0, Math.trunc(Number(effect.index ?? 0)) || 0), last);
+        try {
+          gb.moveTabTo(tab, { tabIndex: to });
+        } catch (e) {
+          console.warn("[tsubaki-actor] タブを動かすところで転んだ:", e);
         }
         return;
       }
@@ -1017,12 +1203,82 @@ export async function runTsubakiActor(
   // 包むのは start より先。セッションの復元は、この actor が着いたあとに来る
   if (setup.restore) bakeOnRestore(setup.restore);
 
+  // 全画面の見かけ。reveal は、macOS の全画面で上の黒いバーが降りてきた量(px)。
+  // Firefox 本体は、これを窓の MacFullscreenMenubarRevealUpdate(chrome 限定)で
+  // 受けて上のツールバーを押し下げている。同じ出来事を、ここでも聞く。
+  const watchFull = setup.watch?.fullscreen ?? [];
+  let reveal = 0;
+  // band: macOS の信号の帯(別窓)を、この殻が隠せているか。own_fullscreen_reveal の drop が、
+  // 自分で信号を描く(帯が無い)か、帯の下に降ろされる(帯が残る)かを決めるのに使う
+  let band = false;
+  const refreshBand = (): void => {
+    if (!policy.ownFullscreenReveal) return;
+    // 全画面か、全画面へ入る・出る遷移の最中(帯の別窓は遷移の始まりに作られる)は、帯を隠す
+    if (window.fullScreen === true || pending !== "") {
+      band = hideOsBand();
+      return;
+    }
+    // 窓へ戻った。AppKit は入れ物を窓へ返すので、隠したままにしない(本物の信号が消える)
+    band = false;
+    showOsBand();
+  };
+  // pending: 全画面に入る / 出る遷移の最中("enter" / "exit")。遷移が終わる(state)と空
+  let pending = "";
+  const fullFact = () => ({ full: window.fullScreen === true, reveal, band, pending });
+  // drop に最後に伝えた band。確かめて、変わっていたら、次の出来事を待たずに伝え直す
+  // (帯の別窓は、遷移の途中で作られる。state の合図の時点で、まだ無いこともある)
+  let toldBand = false;
+  const tell = (kind: string): void => {
+    toldBand = band;
+    if (watchFull.length) dispatch({ __type: "FullscreenChanged", kind, ...fullFact() });
+  };
+  const syncBand = (): void => {
+    refreshBand();
+    if (band !== toldBand) tell("state");
+  };
+  // 入る・出る遷移の間は、別窓が作られた瞬間に隠すため、短い間隔で確かめる
+  // (遷移は 1 秒近くかかる。見えたまま始まると、遷移の間、本物の信号が見えてしまう)
+  // (setInterval は、この scope に無い。setTimeout を連ねる)
+  const burst = (): void => {
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const again = (): void => {
+      syncBand();
+      if (++tries < 30) timer = setTimeout(again, 50);
+    };
+    again();
+    ctx.io.defer(() => clearTimeout(timer));
+  };
+  // 殻の命令(toggle-fullscreen)で全画面にする・出るときは、willenterfullscreen が来ない
+  // (あの合図は、OS 側から始まった遷移だけ)ので、命令を実行した瞬間に、遷移の始まりとして扱う
+  // fullscreen の合図が、命令の実行の途中で先に届くことがある(そのときは、遷移はもう終わりかけ)。
+  // 数えておいて、届いていたら pending を立てない(立てると、降ろす合図が二度と来ず、立ちっぱなしになる)
+  let fullscreenEvents = 0;
+  const transitionStarted = (dir: "enter" | "exit", alreadyDone: boolean): void => {
+    refreshBand();
+    burst();
+    if (alreadyDone) return;
+    pending = dir;
+    tell(dir === "enter" ? "will_enter" : "will_exit");
+    // どうしても合図が来なかったときの保険。遷移は 1 秒近くで終わるので、2.5 秒で降ろす
+    setTimeout(() => {
+      if (pending !== dir) return;
+      pending = "";
+      refreshBand();
+      tell("state");
+    }, 2500);
+  };
+  if (policy.ownFullscreenReveal) ctx.io.listen(window, "fullscreen", () => void fullscreenEvents++);
+  refreshBand(); // 全画面のまま入れた drop の、start の facts に間に合わせる
+  toldBand = band;
+
   take(
     (await ops.call("start", {
       prefs: readAll(),
       url: String(document.location?.href ?? ""),
       // もう本当だったこと。タブを読める drop にだけ、最初の一覧を添える
       ...(policy.tabs ? { tabs: tabsFact() } : {}),
+      ...(watchFull.length ? { fullscreen: fullFact() } : {}),
       // 窓の覚書も、もう本当だったこと(前に開いていたときの続き)
       ...(windowKeys.length ? { window: windowFacts() } : {}),
     })) as Frame,
@@ -1054,13 +1310,17 @@ export async function runTsubakiActor(
   if (watchTabs.length && !policy.tabs) refuse("タブの出来事を見る", 'tabs = "read"');
   const strip = browser()?.tabContainer;
   if (policy.tabs && strip) {
+    // TabClose は、タブが DOM から消える**前**に来る。そのままの一覧だと、閉じた
+    // タブがまだ残った形で渡ってしまうので、一拍遅らせてから一覧を作る
     const told = (kind: string, tab: Element | null) =>
-      dispatch({
-        __type: "TabsChanged",
-        kind,
-        tab: tab ? tabFact(tab) : null,
-        tabs: allTabs().map((t, i) => tabFact(t, i)),
-      });
+      setTimeout(() => {
+        dispatch({
+          __type: "TabsChanged",
+          kind,
+          tab: tab ? tabFact(tab) : null,
+          tabs: allTabs().map((t, i) => tabFact(t, i)),
+        });
+      }, 0);
     for (const kind of watchTabs) {
       const spec = (abi.tab_events as Record<string, { event?: string }>)[kind];
       if (!spec?.event) {
@@ -1086,6 +1346,77 @@ export async function runTsubakiActor(
     }
   }
 
+  // 全画面の出来事も、一つの action にして渡す(kind で分けるのは logic のほう)
+  for (const kind of watchFull) {
+    const spec = (abi.fullscreen_events as Record<string, { event?: string }>)[kind];
+    if (!spec?.event) {
+      console.warn(`[tsubaki-actor] 知らない出来事: ${kind}(abi/v1.json の fullscreen_events)`);
+      continue;
+    }
+    ctx.io.listen(window, spec.event, (ev: Event) => {
+      if (kind === "reveal") reveal = Number((ev as CustomEvent).detail) || 0;
+      else if (kind === "will_enter") pending = "enter";
+      else if (kind === "will_exit") pending = "exit";
+      else {
+        pending = ""; // 遷移が終わった
+        if (!window.fullScreen) reveal = 0; // 全画面を出たら、降りた量も無い
+      }
+      refreshBand();
+      toldBand = band;
+      dispatch({ __type: "FullscreenChanged", kind, ...fullFact() });
+    });
+  }
+
+  // own_fullscreen_reveal = true: 上の黒いバーが降りたとき、本体がツールバーを押し下げるのを
+  // この drop がいる間だけやめさせる。本体の聞き手(FullScreen.handleEvent)は起動時に先に
+  // 登録されていて、あとから来る私たちは先回りも止めもできない -- なので、聞き手が呼ぶ先の
+  // shiftMacToolbarDown を包む。ネイティブ側は DispatchEvent の結果を見ない(押し下げは
+  // JS だけの仕事で、信号は macOS が描く)ので、止めても信号は出る。
+  // 包むのは、本体が lookup で呼ぶ(`this.shiftMacToolbarDown`)ので効く。名前は本体の中のもの
+  // -- 無ければ何もしない(押し下げは本体のまま。drop が自分の画面を動かすのは変わらない)。
+  if (policy.ownFullscreenReveal) {
+    const fs = (window as unknown as { FullScreen?: { shiftMacToolbarDown?: (n: number) => void } }).FullScreen;
+    const original = fs?.shiftMacToolbarDown;
+    if (fs && typeof original === "function") {
+      const taken = (): void => {};
+      fs.shiftMacToolbarDown = taken;
+      // 別の drop が更に包んでいたら、そのままにしておく
+      ctx.io.defer(() => {
+        if (fs.shiftMacToolbarDown === taken) fs.shiftMacToolbarDown = original;
+      });
+      // macOS の信号の帯(全画面のあいだだけ AppKit が作る別窓)を、見えなくする。
+      // 帯は全画面に入ってから作られ、AppKit が出し直すこともあるので、状態が変わるたびと、
+      // 降りる量が来るたびに、隠れているか見て隠す(隠れていれば何もしない)。
+      // 降りる量そのものは、帯が隠れていても来る(実機で確かめた)
+      const settleBand = syncBand;
+      for (const name of ["willenterfullscreen", "willexitfullscreen"]) {
+        ctx.io.listen(window, name, () => {
+          pending = name === "willenterfullscreen" ? "enter" : "exit";
+          refreshBand();
+          burst();
+        });
+      }
+      for (const name of ["fullscreen", "MacFullscreenMenubarRevealUpdate"]) {
+        ctx.io.listen(window, name, () => {
+          if (name === "fullscreen") pending = ""; // 遷移が終わった
+          refreshBand();
+          // 全画面に入った直後は、帯の窓がまだ無いことがある。落ち着いてからもう一度
+          if (name === "fullscreen") {
+            setTimeout(settleBand, 300);
+            setTimeout(settleBand, 1200);
+          }
+        });
+      }
+      refreshBand();
+      ctx.io.defer(() => {
+        band = false;
+        showOsBand();
+      });
+    } else {
+      console.warn("[tsubaki-actor] own_fullscreen_reveal: FullScreen.shiftMacToolbarDown が無い(押し下げは本体のまま)");
+    }
+  }
+
   // 目印は、この drop がタブに付けたもの。drop を外すときに、全部外す
   // (mount の台帳に載らない -- タブは殻が置いたものではないので)。
   if (policy.tabMarks) {
@@ -1104,6 +1435,15 @@ export async function runTsubakiActor(
 
   for (const [i, anchor] of anchors.entries()) {
     if (!belongsHere(anchor)) continue;
+    // 置き場が、ほかの anchor の絵の中にある(その絵はまだ描かれていない)。できてから置く。
+    // 待つのはこの anchor だけで、あとの anchor は止めない
+    if (anchor.at === "parent" && anchor.selector !== undefined && !document.querySelector(anchor.selector)) {
+      void waitForElement(ctx.io, anchor.selector).then((found) => {
+        if (!found) return;
+        hosts.push(mount(ctx.io, h(View, { views, name: names[i], dispatch, policy: viewPolicy, sheet }), placeOf(anchor)));
+      });
+      continue;
+    }
     const at = anchor.at === "settings"
       ? await settingsPlace(ctx.io, policy.uuid ?? "", anchor.id)
       : anchor.at === "toolbar"
@@ -1114,6 +1454,10 @@ export async function runTsubakiActor(
     if (!at) continue;
     const host = mount(ctx.io, h(View, { views, name: names[i], dispatch, policy: viewPolicy, sheet }), at);
     hosts.push(host);
+    if (anchor.at === "above") {
+      // 外れたあと、箱の中に残るのがタブ箱だけなら、元に戻す(外れる順は問わない)
+      ctx.io.defer(() => setTimeout(unstackAbove, 0));
+    }
     if (anchor.at === "menu") {
       // 行は popup の直接の子でないと組まれない。host は空のまま残る(std-context-menu)。
       // 門(表に有るか / 宣言に有るか)は menuPlace で通してある
@@ -1242,6 +1586,23 @@ interface CustomizableUILike {
 }
 
 /** Where a host goes. The selector is looked up in this document; "body" by default. */
+/** その selector の要素が document に現れるのを待つ。drop が外れたら、待つのをやめる(null) */
+function waitForElement(io: { defer(fn: () => void): void }, selector: string): Promise<Element | null> {
+  return new Promise((resolve) => {
+    const watch = new MutationObserver(() => {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      watch.disconnect();
+      resolve(el);
+    });
+    watch.observe(document.documentElement, { childList: true, subtree: true });
+    io.defer(() => {
+      watch.disconnect();
+      resolve(null);
+    });
+  });
+}
+
 function placeOf(anchor: Anchor): Parameters<typeof mount>[2] {
   if (anchor.at === "keyset") {
     const main = document.getElementById("mainKeyset");
@@ -1255,8 +1616,44 @@ function placeOf(anchor: Anchor): Parameters<typeof mount>[2] {
   const id = anchor.id;
   if (anchor.at === "after") return { after: el, tag, id };
   if (anchor.at === "before") return { before: el, tag, id };
+  // above: タブ箱の**上**。タブ箱を縦の箱で包んでから、その中で箱の前に置く
+  if (anchor.at === "above") {
+    stackAbove(el);
+    return { before: el, tag, id };
+  }
   return { parent: el, tag, id };
 }
+
+/** 縦に積むための箱の id。窓に一つだけ、いまのタブ箱を包む */
+const STACK_ID = "nora-stack-above";
+
+/**
+ * タブ箱を、縦の箱で包む(一度だけ)。横の行(#browser)の中で、タブ箱と同じ場所に
+ * 箱が立つので、上に置いたものは横の並びの中で一列の縦の段になる。
+ */
+function stackAbove(tabs: Element): Element {
+  const parent = tabs.parentElement;
+  if (!parent) throw new Error("above: タブ箱の親が無い");
+  if (parent.id === STACK_ID) return parent;
+  const doc = tabs.ownerDocument;
+  const stack = (doc as any).createXULElement?.("vbox") ?? doc.createElementNS(XUL_NS_ABOVE, "vbox");
+  stack.id = STACK_ID;
+  stack.setAttribute("flex", "1");
+  parent.insertBefore(stack, tabs);
+  stack.appendChild(tabs);
+  return stack;
+}
+
+/** 上に置いたものが無くなったら、タブ箱を元の場所へ戻して、包んだ箱を外す */
+function unstackAbove(): void {
+  const stack = document.getElementById(STACK_ID);
+  const tabs = document.getElementById("tabbrowser-tabbox");
+  if (!stack || !tabs || stack.childElementCount !== 1 || stack.firstElementChild !== tabs) return;
+  stack.parentElement?.insertBefore(tabs, stack);
+  stack.remove();
+}
+
+const XUL_NS_ABOVE = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
 
 /**
  * The selector, looked for inside what this drop put in the window -- its own

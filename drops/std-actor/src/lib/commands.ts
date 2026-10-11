@@ -26,6 +26,43 @@
 // 呼び先が無い版の Firefox もありうるので、呼ぶのは try の中(tsubakiActor.ts)。
 // 落ちたときは console に一行で、view も他の effect も止めない。
 
+/**
+ * 共有の一覧を、id が `-share-anchor` で終わる箱の下に開く(本体の Share と同じ中身。macOS の
+ * 共有の相手 + リンクをコピー)。箱が無ければ、窓の上の真ん中に
+ */
+// deno-lint-ignore no-explicit-any
+function sharePage(win: any): void {
+  const doc = win.document;
+  const browser = win.gBrowser.selectedBrowser;
+  const anchor = doc.querySelector("[id$='-share-anchor']");
+  const holder = doc.createXULElement("hbox");
+  holder.contextBrowserToShare = Cu.getWeakReference(browser);
+  holder.browsersToShare = null;
+  const popup = doc.createXULElement("menupopup");
+  holder.appendChild(popup);
+  doc.getElementById("mainPopupSet").appendChild(holder);
+  win.SharingUtils.populateSharePopup(popup);
+  popup.addEventListener("popuphidden", () => holder.remove(), { once: true });
+  if (anchor) popup.openPopup(anchor, "after_start");
+  else popup.openPopupAtScreen(win.screenX + win.outerWidth / 2, win.screenY + 60, false);
+}
+
+/**
+ * Firefox のメニュー(ハンバーガー)を、id が `-menu-anchor` で終わる箱の下に開く(開いていれば閉じる)。
+ * 本来の起点のボタンは、隠れたツールバーの中にあって使えないので、起点だけ drop の箱にする。
+ * 中身は PanelMultiView 経由で開くときに組み立てられる(panel を直接 open しても、空のまま)
+ */
+// deno-lint-ignore no-explicit-any
+function openAppMenu(win: any): void {
+  const panel = win.PanelUI.panel;
+  if (panel.state === "open" || panel.state === "showing") {
+    win.PanelUI.hide();
+    return;
+  }
+  const anchor = win.document.querySelector("[id$='-menu-anchor']") ?? win.PanelUI.menuButton;
+  win.PanelUI.ensureReady().then(() => win.PanelMultiView.openPopup(panel, anchor, { position: "bottomright topright" }));
+}
+
 /** A chrome window, as far as this table is concerned. */
 // deno-lint-ignore no-explicit-any
 type Win = any;
@@ -85,6 +122,22 @@ function playingTab(win: Win): void {
   }
 }
 
+/**
+ * 出し入れできる窓のバー。命令の名前 → 窓の中の要素の id。
+ * 窓の本体の関数(setToolbarVisibility)に任せる -- 覚えておくかどうかも、そこが決める。
+ * drop を外したときに戻すのは tsubakiActor.ts(どの窓のどのバーを畳んだかを覚えている)。
+ */
+export const BAR_COMMANDS: Record<string, string> = {
+  "toggle-tab-strip": "TabsToolbar",
+  "toggle-nav-bar": "nav-bar",
+};
+
+/** バーを、いま出ていれば隠し、隠れていれば出す */
+export function toggleBar(win: Win, id: string): void {
+  const bar = win.document.getElementById(id);
+  if (bar) win.setToolbarVisibility(bar, bar.collapsed, true, false);
+}
+
 export const COMMANDS: Record<string, (win: Win) => void> = {
   "back": (win) => doCommand(win, "back-button"),
   "forward": (win) => doCommand(win, "forward-button"),
@@ -106,6 +159,13 @@ export const COMMANDS: Record<string, (win: Win) => void> = {
   "show-previously-selected-tab": (win) => lastSeen(win),
   "show-all-tabs-panel": (win) => win.gTabsPanel.showAllTabsPanel(),
   "scroll-to-selected-tab": (win) => scrollToSelected(win),
+  // 横のタブ帯と、アドレスバーの並び。いま出ていれば隠し、隠れていれば出す
+  "minimize-window": (win) => win.minimize(),
+  "toggle-fullscreen": (win) => {
+    win.fullScreen = !win.fullScreen;
+  },
+  "toggle-tab-strip": (win) => toggleBar(win, BAR_COMMANDS["toggle-tab-strip"]),
+  "toggle-nav-bar": (win) => toggleBar(win, BAR_COMMANDS["toggle-nav-bar"]),
   "show-playing-tab": (win) => playingTab(win),
   "mute-current-tab": (win) => win.gBrowser.toggleMuteAudioOnMultiSelectedTabs(win.gBrowser.selectedTab),
   "restore-last-window": (win) => win.SessionWindowUI.undoCloseWindow(0),
@@ -129,6 +189,14 @@ export const COMMANDS: Record<string, (win: Win) => void> = {
   "print-page": (win) => win.PrintUtils.startPrintWindow(win.gBrowser.selectedBrowser.browsingContext),
   "show-source-of-page": (win) => win.BrowserViewSource(win.gBrowser.selectedBrowser),
   "show-page-info": (win) => win.BrowserCommands.pageInfo(),
+  "show-page-permissions": (win) => win.BrowserCommands.pageInfo(null, "permTab"),
+  "show-connection-security": (win) => win.BrowserCommands.pageInfo(null, "securityTab"),
+  // 共有の一覧は、本体の File > Share と同じ(SharingUtils)。置き場所は id が -share-anchor で終わる箱の下
+  "share-page": (win) => sharePage(win),
+  "open-app-menu": (win) => openAppMenu(win),
+  "open-firefox-view": (win) => win.FirefoxViewHandler.openTab(),
+  "open-privacy-report": (win) => win.openTrustedLinkIn("about:protections", "tab"),
+  "new-profile": (win) => win.gProfiles.createNewProfile("app-menu"),
   "send-with-mail": (win) => win.MailIntegration.sendLinkForBrowser(win.gBrowser.selectedBrowser),
   "open-screen-capture": (win) => win.ScreenshotsUtils.start(win.gBrowser.selectedBrowser),
   "search-in-this-page": (win) => win.gLazyFindCommand("onFindCommand"),

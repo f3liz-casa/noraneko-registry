@@ -160,6 +160,7 @@ view(s) = Dict("sidebar" => …, "settings" => …)
 | `HideTab(tab)` / `ShowTab(tab)` | タブを仕舞う / また見せる ── 宣言 `tabs = "write"` |
 | `SelectTab(tab)` | そのタブを選ぶ ── 宣言 `tabs = "write"` |
 | `PinTab(tab)` / `UnpinTab(tab)` | タブを固定する / 外す ── 宣言 `tabs = "pin"` |
+| `MoveTab(tab, index)` | タブを、並びの index の位置へ動かす(固定の並びの中で、本体が守る) ── 宣言 `tabs = "write"` |
 | `CloseTab(tab)` | id を指してタブを閉じる ── 宣言 `tabs = "close"`(いま見ているタブを閉じるのは `DoCommand("close-tab")`) |
 | `OpenTab(url, container, select)` | 新しいタブを、コンテナ(userContextId、0 はなし)で開く。url は web のページと `about:newtab` / `about:blank` だけ ── 宣言 `open_tab = true` |
 | `WriteFile(name, value, debounce_ms)` / `ReadFiles(names, action)` | この drop だけの置き場(`<ProfD>/noraneko-drops/<uuid>/data/`)に、JSON の値を書く / 読む。名前は英数字と `. _ -`、一つ 1MB まで。書くのは一時ファイル→リネーム、`debounce_ms` は同じ名前の最後の一回だけ書く。読んだ答えは `files => Dict(名前 => 値 \| nothing)`(無い・壊れていれば nothing) ── 宣言 `files = true`。**drop を外すと置き場ごと消える**ので、残らないと困るデータは pref(`SetPref`)に置き、ファイルは控えにだけ |
@@ -242,8 +243,30 @@ setup() = Setup(
 Dict("__type" => "TabsChanged", "kind" => "open", "tab" => そのタブ, "tabs" => 一覧)
 ```
 
+全画面の出来事も、同じ `Watch` で聞ける(permission は要らない。窓の見かけの量だけで、
+中身は乗らない)。`abi/v1.json` の `fullscreen_events`:
+
+```julia
+watch = Watch(tabs = ["select"], fullscreen = ["state", "reveal"])
+
+Dict("__type" => "FullscreenChanged", "kind" => "reveal", "full" => true, "reveal" => 17.4, "band" => true)
+```
+
+`reveal` は、macOS の全画面で、画面の一番上の黒いバーが降りてきた量(px)。0 から
+タイトルバーの高さ(ふつう 32)まで、降りる間に何度も来る。macOS 以外と窓のときは 0。
+`start(facts)` にも、同じ形の `facts.fullscreen` が入る(全画面のまま入れた drop のため)。
+
+Firefox 本体は、同じ量で上のツールバーを押し下げている(`FullScreen.shiftMacToolbarDown`)。
+drop が自分の画面で受け持つなら、`[permissions]` に `own_fullscreen_reveal = true`。
+いる間だけ、本体の押し下げをやめさせ、macOS の信号の帯(全画面のあいだだけ AppKit が作る
+別窓)の中身を隠して、クリックを素通しにする(外すと戻る。入る・出る遷移の最中も)。**ネイティブ側は結果を見ない**ので、押し下げを止めても動く。
+帯を隠せたら `band` が true で、信号は drop が自分で描く(Safari のように、左から出せる)。
+AppKit の中の名前なので、見つからなければ隠さず `band` は false -- そのときは、帯が残った
+まま、押し下げを drop が受け持つ(上段を降りた量だけ下げる)。標準のツールバーを使い続ける
+drop は宣言しない。
+
 一枚のタブは `Dict("id" =>, "index" =>, "title" =>, "url" =>, "pinned" =>, "selected" =>,
-"hidden" =>, "muted" =>, "discarded" =>, "group" =>, "container" =>, "values" =>)`。
+"hidden" =>, "muted" =>, "discarded" =>, "group" =>, "container" =>, "values" =>, "image" =>, "busy" =>)`。`image` は殻が許す URL の形だけ(それ以外は空)、`busy` は読み込み中かどうか。
 **`url` は `current_url` も宣言した drop にだけ**入る(それ以外は空の字)── `Ask("url")` と同じ線で、
 「タブのことを読む」と「どこを見ているかを読む」は、入れる人にとって別の一文だから。
 

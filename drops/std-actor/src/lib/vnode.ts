@@ -23,6 +23,7 @@ import { isStyleData, printStyle, type Sheet, type StyleData } from "./style.ts"
 // abi/v1.json への symlink、build のときは build.rb が同じ名前で写すので、
 // 書く場所は一つのまま、どちらからでも同じものを読む。
 import abi from "../abi.json" with { type: "json" };
+import { unify } from "./unify.ts";
 
 const TAGS: ReadonlySet<string> = new Set(abi.tags);
 const WEB_FRAME_TAG: string = abi.web_frame_tag;
@@ -85,6 +86,16 @@ export interface ViewPolicy {
   windows?: string;
   /** `open_tab = true`: OpenTab -- a new tab in a container of its choosing */
   openTab?: boolean;
+  /** `navigate = true`: LoadURL -- this window's current tab, moved to a URL (or a search) */
+  navigate?: boolean;
+  /** `urlbar = true`: UrlbarEnter -- the real address bar gets the text and Enter */
+  urlbar?: boolean;
+  /** `app_menu = true`: AppMenu -- items added to the macOS application menu (the leftmost one) */
+  appMenu?: boolean;
+  /** `replace_bars = true`: the window's own tab strip and address row are hidden while this drop is in (and back when it leaves) */
+  replaceBars?: boolean;
+  /** `own_fullscreen_reveal = true`: while this drop is in, the browser does not push its toolbar down when macOS drops the menubar over a fullscreen window (the drop gets the amount from fullscreen_events "reveal" and moves its own UI) */
+  ownFullscreenReveal?: boolean;
   /** `tab_marks = true`: SetTabAttr -- its own mark on a tab, for its own CSS to find */
   tabMarks?: boolean;
   /** `tab_values = true`: SetTabValue -- its own memo on a tab, kept across restarts */
@@ -185,16 +196,22 @@ export function toPreact(
   // <key> は押しかたを combo の一つの字で持っていて、keycode / key / modifiers に
   // 綴り直すのは殻。宣言に無い組み合わせは **その <key> だけ** 置かない -- 一枚が
   // 丸ごと消えると、直す人には何が起きたのか見えないので。
-  const keyAttrs = tag === KEY_TAG ? bindKey(String(node.props.combo ?? ""), policy) : undefined;
+  const source = unify(node.props); // div((display = :flex, on_click = …), kids) の束を、CSS・属性・イベントに分ける
+  const keyAttrs = tag === KEY_TAG ? bindKey(String(source.combo ?? ""), policy) : undefined;
   if (tag === KEY_TAG && !keyAttrs) return null;
   const props: Record<string, unknown> = {};
   let styleClass: string | undefined;
-  for (const key of Object.keys(node.props)) {
-    const value = node.props[key];
+  for (const key of Object.keys(source)) {
+    const value = source[key];
     if (value === null || value === undefined) continue;
     if (keyAttrs && key === "combo") continue; // 殻が綴り直したので、もう用は済んでいる
     if (tag === WEB_FRAME && key === "page") {
       props.page = value; // 下で URL にする(属性としては出ていかない)
+      continue;
+    }
+    if (key === "selectonfocus") {
+      // アドレス欄のように、入ったら全部選ぶ字の欄。Enter / Escape で、欄から出る
+      props.ref = selectOnFocus;
       continue;
     }
     if (key.startsWith("on:")) {
@@ -244,6 +261,38 @@ export function toPreact(
     props,
     node.kids.map((kid) => toPreact(kid, dispatch, policy, sheet)),
   );
+}
+
+/** `selectonfocus` の欄: 入ったら全部選び、Enter / Escape で出る(出る判断は drop の側が、blur の知らせで) */
+function selectOnFocus(el: HTMLInputElement | null): void {
+  if (!el || (el as unknown as { __noraSelect?: boolean }).__noraSelect) return;
+  (el as unknown as { __noraSelect?: boolean }).__noraSelect = true;
+  let fresh = false;
+  let typed = false;
+  el.addEventListener("focus", () => {
+    fresh = true;
+    typed = false;
+    el.select();
+    // 入った知らせで、drop が欄の字を差し替える(host → URL 全体)と、選びが外れる。
+    // 落ち着くまで、打つまでは選び直す
+    for (const ms of [0, 40, 120, 300]) {
+      setTimeout(() => {
+        if (!typed && el.ownerDocument.activeElement === el) el.select();
+      }, ms);
+    }
+  });
+  el.addEventListener("input", () => {
+    typed = true;
+  });
+  // 入るクリックの mouseup が、選びを解かないように
+  el.addEventListener("mouseup", (ev) => {
+    if (fresh && !typed) ev.preventDefault();
+    fresh = false;
+  });
+  el.addEventListener("keydown", (ev) => {
+    // 打った字を drop が読んだあとで出る(同じ keydown の Go が先に届くように、一つ遅らせる)
+    if (ev.key === "Enter" || ev.key === "Escape") setTimeout(() => el.blur(), 0);
+  });
 }
 
 function allow(tag: string, policy: ViewPolicy): string {

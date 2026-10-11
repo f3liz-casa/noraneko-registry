@@ -63,6 +63,10 @@ text.scan(/\bOpenURL\(/) { needed["open_url"] << "OpenURL を使っている" }
 text.scan(/\bWriteFile\(|\bReadFiles\(/) { needed["files"] << "WriteFile / ReadFiles を使っている" }
 text.scan(/\bNotify\(/) { needed["notify"] << "Notify を使っている" }
 text.scan(/\bOpenTab\(/) { needed["open_tab"] << "OpenTab を使っている" }
+text.scan(/\bLoadURL\(/) { needed["navigate"] << "LoadURL を使っている" }
+text.scan(/\bUrlbarEnter\(/) { needed["urlbar"] << "UrlbarEnter を使っている" }
+text.scan(/\bUrlbarSuggest\(/) { needed["urlbar"] << "UrlbarSuggest を使っている" }
+text.scan(/\bAppMenu\(/) { needed["app_menu"] << "AppMenu を使っている" }
 # タブの url を読む(tab の facts の url は current_url を宣言した drop にだけ入る)
 text.scan(/\bget\(\s*\w+\s*,\s*:url\b/) { needed["current_url"] << "タブの url を読んでいる(get(tab, :url, …))" }
 text.scan(/\bReloadFrame\(/) { needed["web_frame"] << "ReloadFrame を使っている" }
@@ -196,7 +200,8 @@ declared.each do |perm, value|
   spec = ABI["permissions"][perm]
   next unless spec
   if spec["shape"] == "flag"
-    unused << perm if value == true && !needed.key?(perm)
+    # used_by = "shell": 殻が setup() の時点で使う。ops の効果には現れないので、使っていないとは言わない
+    unused << perm if value == true && !needed.key?(perm) && spec["used_by"] != "shell"
   elsif spec["shape"] == "level"
     unused << perm if spec["levels"].key?(value) && !needed.key?(perm)
   elsif value.is_a?(Array)

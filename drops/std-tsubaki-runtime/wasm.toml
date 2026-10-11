@@ -17,12 +17,12 @@
 
 [wasm]
 file = "src/wasm/tsbvm.wasm"
-sha256 = "2b816ed6716018af4de551989b05f799c4dd7bdb8ad50d4ba629aa297efe4a6a"
-bytes = 331630
+sha256 = "76d47996f2e7ce94725687143fd0fb8951a7dcb0c0633beeabddfaaf70f9198e"
+bytes = 340882
 
 [source]
 repo = "https://github.com/nyanrus/tsubaki"
-commit = "17232f0"
+commit = "0b8402d"
 branch = "shiro/split-ast-runtime"
 path = "tsbvm/"
 
@@ -34,7 +34,7 @@ wasm_opt = "wasm-opt -Oz --enable-bulk-memory --enable-bulk-memory-opt --enable-
 [built_with]
 rustc = "1.94.1"
 wasm_opt = "130"
-built_at = "2026-10-08"
+built_at = "2026-10-10"
 
 # 組んだときに通した試験(tsubaki 側): make test-tsbvm → 23 passed / 3 golden 無し /
 # 11 まだ、make test-two-sheets → 一枚に畳んだ答えと、二枚に分けた答えが同じ、
@@ -45,3 +45,10 @@ built_at = "2026-10-08"
 # parse・tryparse の base= / AbstractDict・AbstractVector・AbstractSet /
 # 文字列の反復と `c in "abc"` / split(s, "")。
 # make test-tsbvm → 24 passed / 3 golden 無し / 11 まだ
+
+# 2026-10-10 に 17232f0 → 0b8402d(331,630 → 340,882 バイト)。足したもの(tsubaki 側):
+# NamedTuple(`(a = 1)` / `(; a = 1)` / `.a` / `nt[:a]` / keys / values / haskey / get / merge)、
+# 長さの引き算と符号替え(`-20px`)、文字列の `\uXXXX`(1 文字になる)。
+# 同じ commit の clean な worktree から組み直して、同じ bytes が出ることを確かめた。
+# make test → 39 passed / make test-tsbvm → 28 passed / 3 golden 無し / 11 まだ、
+# make test-namecheck / test-two-sheets / check-doors → ok

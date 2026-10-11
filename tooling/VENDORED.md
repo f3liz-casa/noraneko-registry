@@ -9,12 +9,15 @@ noraneko(f3liz-casa/noraneko)の rftr-bridge 92762a0939c5b29a3c5827cb64a5aa69adb
 - scripts/build-drop.rb(tooling の外に置いてある): _dist の actor を xpi と manifest.json に(reproducible、syntax check、minify 禁止、source 同梱)
 上げるときは同じ commit から丸ごと写して、この file の commit を更新する。
 - webext-actors/deno.lock: 依存の版と integrity。上げるときは `deno install` で作り直して commit する。
-- webext-actors/tsubakic/: Tsubaki の「畳むだけ」のビルド(nyanrus/tsubaki 6864653 の
+- webext-actors/tsubakic/: Tsubaki の「畳むだけ」のビルド(nyanrus/tsubaki 0b8402d の
   `_build/default/bin/tsubakic.bc.wasm.js` と `.assets/`)。ops/*.tsubaki を一枚の
   .tsb にする。同じ入力なら必ず同じバイトが出る。走らせる側の言葉は入っていない。
   **2026-09-14: 畳むのは package ごとになった。** 前は「deps の言葉 + その drop の
   ops」を一緒くたに畳んでいて、`std.tsubaki` が九枚の drop に一枚ずつ(16,492 バイト)
   入っていた。いまは lib が自分のぶんを畳んで一枚だけ配り、走らせる側が二枚読む。
+  **2026-10-10: 0b8402d へ。** 畳む前に、module に無い名前(`Style.sidebar` を消したのに参照が
+  残っている)を、行番号つきで全部言って止める(namecheck)。見えない module は通す。
+  clean な worktree から組み直して、`.js` も `.assets` も同じ bytes。
   `foldOps` に「別々に畳むと cache のセルの番号がぶつかる」と書いてあったのは
   木を歩く runtime の話で、Rust の VM は cache の operand を一つも見ていない。
 - drops/std-tsubaki-runtime/src/wasm/: 走らせるほう(同じ commit の `tsbvm/`、Rust)。

@@ -88,3 +88,32 @@ Deno.test("平らなら style 属性、入れ子があれば class", () => {
   assertEquals(nested.style, undefined);
   assertStringIncludes(String(nested.class), "nora-");
 });
+
+const calc = (fn: string, terms: unknown[]) => ({ __type: "Calc", fn, terms });
+
+Deno.test("Calc は calc() / min() / max()、引く項は ` - ` に移る", () => {
+  assertEquals(
+    declarations({ width: calc("calc", [len(100, "vw"), len(-20, "px")]) }),
+    "width: calc(100vw - 20px)",
+  );
+  assertEquals(
+    declarations({ width: calc("min", [len(80, "vw"), len(1100, "px")]) }),
+    "width: min(80vw, 1100px)",
+  );
+  assertEquals(
+    declarations({ width: calc("calc", [len(-2, "px"), calc("max", [len(10, "px"), len(4, "rem")])]) }),
+    "width: calc(-2px + max(10px, 4rem))",
+  );
+});
+
+Deno.test("Calc の中に知らない単位や形があれば、まるごと印字しない", () => {
+  assertEquals(declarations({ width: calc("calc", [len(1, "furlong"), len(2, "px")]) }), "");
+  assertEquals(declarations({ width: calc("url", [len(1, "px")]) }), "");
+});
+
+Deno.test("NamedTuple(__type つきの object)も、そのまま一枚の style", () => {
+  assertEquals(
+    declarations({ __type: "NamedTuple", display: "flex", gap: len(4, "px") }),
+    "display: flex; gap: 4px",
+  );
+});

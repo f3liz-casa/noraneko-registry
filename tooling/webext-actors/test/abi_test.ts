@@ -92,6 +92,16 @@ Deno.test("見ていられる出来事は、聞く名前を持っている", () 
   }
 });
 
+Deno.test("聞ける全画面の出来事は、聞く名前を持っている", () => {
+  const events = abi.fullscreen_events as Record<string, { event?: string }>;
+  for (const [name, e] of Object.entries(events)) {
+    if (name === "note") continue;
+    assert(e.event, `fullscreen_events の ${name} に event が無い(何を聞けばいいのか分からない)`);
+  }
+  // Firefox 本体が、上のツールバーを押し下げるのに聞いている名前(browser-fullScreenAndPointerLock.js)
+  assertEquals(events.reveal.event, "MacFullscreenMenubarRevealUpdate");
+});
+
 // 目印の名前に uuid が入っているのが、**二枚の drop が混ざらない**ということ。
 // ここが短くなると、同じ名前を使う二枚が、静かに互いの目印を消し合う。
 Deno.test("タブの目印は、その drop のものだと名前で分かる", () => {

@@ -6,7 +6,7 @@ name = "std"
 note = "drop の標準の土台: std-actor + std-preact-xul + std-prefs + std-tsubaki-runtime + std-context-menu + std-settings"
 contact = ["gh/nyanrus"]
 lib = true
-version = "1.20.0"
+version = "1.56.2"
 
 [deps]
 std-actor = "41617246-60d5-4808-bbfd-7dec87e21d26"
@@ -24,7 +24,11 @@ std-settings = "60f9cb39-c9a8-420e-8f05-07aaecc17bb2"
 std-actor = "1"                   # [1.0.0, 2.0.0) — 殻。前は drop ごとに一枚ずつ入っていた
 std-preact-xul = "1.2"            # [1.2.0, 2.0.0) — moveBefore の並び替えと、paint を待たない signal の購読から
 std-prefs = "1"                   # [1.0.0, 2.0.0)
-std-tsubaki-runtime = "0.17"      # [0.17.0, 0.18.0) — PinTab / UnpinTab / CloseTab / OpenTab の言葉を足した
-                                  #   (その前は 0.16: 言葉を lib から一枚だけ配るように。ops/std.tsb)
+std-tsubaki-runtime = "0.29"      # [0.29.0, 0.30.0) — h / div / span / button / img / input(HTML と CSS を一か所で)。0.28: Fn(rgba、minmax、rotate …)と、複合の値の並び。0.27: AppMenu。
+#   (0.27) — AppMenu: アプリメニューへ、dylib 経由で(もう callback は使わない)。0.26: AppMenu は外した。0.25: アプリメニューに項目を足す(AppMenu)。0.24: VM が 0b8402d(NamedTuple、\uXXXX、namecheck)。0.23: 本物のアドレスバーの候補(UrlbarSuggest)。0.22: UrlbarEnter。その前は 0.21: 長さ(Len)の + と -(`10px + 4px`、`-20px`)
+                                  #   (その前は 0.20: Watch(fullscreen = [...]) を足した。全画面と、上の黒いバーの降りた量)
+                                  #   (その前は 0.19: LoadURL)
+                                  #   (その前は 0.18: MoveTab。0.17: PinTab / UnpinTab / CloseTab / OpenTab)
+                                  #   (その前は 0.17: PinTab / UnpinTab / CloseTab / OpenTab。0.16: 言葉を lib から一枚だけ配るように)
 std-context-menu = "1"            # [1.0.0, 2.0.0)
 std-settings = "1"                # [1.0.0, 2.0.0)
