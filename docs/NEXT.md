@@ -19,7 +19,7 @@
 要るもの:
 
 - 溜める場所を、本体側に一つ。actor は窓ごとに居るので、窓を跨いで溜まるところが要る
-  (noraneko-testbed の `browser-features/modules/modules/` あたり)
+  (noraneko の `browser-features/modules/modules/` あたり)
 - `about:nora:drops` の一枚に「最近したこと」:
 
       23:52  webpanel  設定 noraneko.webpanel.globalWidth を 400 に
