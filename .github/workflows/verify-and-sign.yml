@@ -88,6 +88,9 @@ jobs:
       - name: std-prefs(pref 一本ずつ)の試験
         run: mise exec -- deno run -A drops/std-prefs/check.ts
 
+      - name: docs/ABI.md と docs/STD.md が元(abi/v1.json、drops/std*)と揃っているか
+        run: mise exec -- ruby scripts/docs.rb --check
+
       - name: 配っている wasm が、素と突き合わせてあるか
         run: mise exec -- ruby scripts/build-wasm.rb --check
 
@@ -114,7 +117,8 @@ jobs:
         run: |
           for n in ${{ steps.changed.outputs.names }}; do
             # 読む順に並べた .tsb。deps の言葉(std)が先、その drop 自身のがあと
-            sheets=$(ls _stage/$n/_deps/*/ops.tsb 2>/dev/null)
+            # 一つも無いと ls は 2 で終わり、bash -e がこの step ごと落とす(言葉を持たない drop で)。無いのは正常
+            sheets=$(ls _stage/$n/_deps/*/ops.tsb 2>/dev/null || true)
             own=$(ls _stage/$n/_dist/*/ops.tsb 2>/dev/null | head -1)
             sheets="$sheets $own"
             [ -n "$(echo $sheets)" ] || continue
