@@ -9,14 +9,14 @@
 name: verify-and-sign
 on:
   pull_request:
-    paths: ["drops/**", "tooling/**", "trusted_root.json", "scripts/**", ".github/workflows/**"] # main の必須 check が verify なので、workflow 自身の変更でも走らせる
+    paths: ["drops/**", "tooling/**", "trusted_root.json", "scripts/**", "kit.lock", ".github/workflows/**"] # main の必須 check が verify なので、workflow 自身の変更でも走らせる
   push:
     branches: [main]
     # 道具(tooling / scripts)を変えると、全部の drop の bytes が変わりうる。drops/** だけを
     # 見ていると、そのとき配られているものが古い道具の産物のまま取り残される(source.json を
     # 足した #31 が、まさに publish を起こさなかった)。組み直して較べるところまではやって、
     # **本当に中身が動いたものだけ**を置き直す(下の「置き直すものを絞る」)
-    paths: ["drops/**", "tooling/**", "scripts/**"]
+    paths: ["drops/**", "tooling/**", "scripts/**", "kit.lock"]
   workflow_dispatch: # 手で: main のいまの drop を、もう一度 build して判を押して置き直す(Worker 側を確かめるときや、置き場が飛んだとき)
     inputs:
       name:
@@ -63,7 +63,7 @@ jobs:
             names=$(git diff --name-only "$base" HEAD -- drops | grep -vE '/(versions|deps|compat)\.toml$' | awk -F/ '{print $2}' | sort -u | grep -v '^_' | tr '\n' ' ')
             # 道具(tooling / scripts)が変わったら、drop は全部 build して確かめる。
             # main への push でも同じ ── 組み直して、中身が動いたものだけを置き直す
-            if [ -z "$names" ] && git diff --name-only "$base" HEAD -- tooling scripts | grep -q .; then
+            if [ -z "$names" ] && git diff --name-only "$base" HEAD -- tooling scripts kit.lock | grep -q .; then
               names=$(ls -d drops/*/ | awk -F/ '{print $2}' | grep -v '^_' | tr '\n' ' ')
             fi
           fi
@@ -81,6 +81,11 @@ jobs:
           done | tee /tmp/uuids
           dup=$(awk '{print $1}' /tmp/uuids | sort | uniq -d)
           [ -z "$dup" ] || { echo "同じ uuid が二つ以上ある: $dup"; exit 1; }
+
+      - name: 道具(kit)が noraneko の kit.lock の commit と同じか
+        # 道具の元は noraneko の kit/(noraneko の docs/decisions/0006)。ここで直接直すと赤くなる。
+        # 外の repo を読むのはこの check だけで、build は下の段で registry の中だけで閉じる
+        run: mise exec -- ruby scripts/kit.rb check
 
       - name: compat(版の範囲の読みかた)の試験
         run: mise exec -- ruby scripts/compat.rb --test

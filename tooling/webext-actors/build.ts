@@ -18,6 +18,7 @@
 // globals (Services, ChromeUtils, window, ...) outside of method/hook bodies.
 
 import * as path from "@std/path";
+import { depAlias as specDepAlias } from "./_shared/spec.gen.ts";
 
 const ROOT = path.dirname(path.fromFileUrl(import.meta.url));
 const DIST = path.join(ROOT, "_dist");
@@ -175,8 +176,8 @@ function grantsOf(): { name: string; ja: string }[] {
 
 /** The name a dep's lib.js binds in the scope (and the name the bundler maps the import to) */
 export const depGlobal = (name: string) => "nora_dep_" + name.replace(/[^a-z0-9]/gi, "_");
-/** resource alias of a dep: noraneko-dep-<uuid>-<semver> (Drops.sys.mts sets it; the same rule) */
-const depAlias = (d: Dep) => `noraneko-dep-${d.uuid}-${d.version}`.replace(/[^a-z0-9]/gi, "-").toLowerCase();
+/** resource alias of a dep. The rule is spec/drops.json in noraneko (_shared/spec.gen.ts is generated from it) */
+const depAlias = (d: Dep) => specDepAlias(d.uuid, d.version);
 
 /** It keeps logic in Tsubaki -- its own wasm/, or a dep that ships one (std). */
 const wantsOps = (a: Actor) => a.wasm || DEPS.some((d) => d.wasm);

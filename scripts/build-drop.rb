@@ -2,7 +2,7 @@
 # build-drop: webext-actor を「降ってくる束(drop)」にする。
 #
 #   ruby scripts/build-drop.rb --uuid <uuid> --name <name> [--note "..."] <actor> [<actor>...]
-#   (ふつうは scripts/build.rb が env を揃えて呼ぶ。noraneko の testbed の tools/scripts/build-drop.rb と同じもの)
+#   (ふつうは registry の scripts/build.rb が env を揃えて呼ぶ。元は noraneko の kit/build-drop.rb。registry には kit.rb が写す)
 #
 # _dist/<actor>/ を xpi(= ただの zip)に固めて、_build/<name>/ に
 # <actor>.xpi と manifest.json(uuid / name / version / sha256)を書く。あとは dl.f3liz.casa/drop/<uuid> に置くだけ
@@ -17,6 +17,7 @@ require "digest"
 require "fileutils"
 require "tmpdir"
 require "time"
+require_relative "lib/drops_spec"
 
 # 手元で組み直すたびに動く四つ目(build.rb --dev から DROP_DEV=1 で来る)。
 #
@@ -44,7 +45,7 @@ until args.empty?
   else actors << a
   end
 end
-unless uuid&.match?(/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/) && name&.match?(/\A[a-z0-9][a-z0-9._-]{0,63}\z/) && !actors.empty?
+unless uuid&.match?(FelesBuild::DropsSpec::UUID_RE) && name&.match?(FelesBuild::DropsSpec::DROP_NAME_RE) && !actors.empty?
   warn "usage: build-drop.rb --uuid <uuid(小文字)> --name <name> [--note ...] <actor>..."
   exit 2
 end
@@ -214,9 +215,8 @@ entries = actors.map do |actor|
     # parent.sys.mjs / child.sys.mjs: built-in の resource:// ではなく、この xpi の actor.mjs / content.js を読む。
     # importESModule は jar:file: を信用しない("System modules must be loaded from a trusted scheme")。
     # 入れる側(modules/Drops.sys.mts)が resource://<alias>/ を xpi の root に張るので、ここではその URL に書き換えるだけ。
-    # alias の規則は Drops.sys.mts と同じ: ("noraneko-drop-" + uuid + "-" + version) を [a-z0-9] 以外 "-" に、小文字。
-    # 版を含めるのは、module cache が URL 単位で、同じ session で版を替えたとき古いのが残らないように
-    res_alias = "noraneko-drop-#{uuid}-#{version}".gsub(/[^a-z0-9]/i, "-").downcase
+    # alias の規則は noraneko の spec/drops.json(lib/drops_spec.rb はそこから生成)。入れる側も同じものを読む
+    res_alias = FelesBuild::DropsSpec.drop_alias(uuid, version)
     # lib(lib.js / wasm/ だけ。actor は無い)には親も子も無い
     %w[parent.sys.mjs child.sys.mjs].select { |f| File.file?(File.join(work, f)) }.each do |f|
       src_text = File.read(File.join(work, f))

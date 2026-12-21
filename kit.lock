@@ -1,0 +1,8 @@
+# drop を作る道具(kit)を、noraneko のどの commit から借りているか。
+# 書き換えるのは scripts/kit.rb pull だけ。CI は scripts/kit.rb check で、写しがこの commit と同じかを見る。
+# 何をどこへ写すかは、その commit の kit/vendor.json が決める(noraneko の docs/decisions/0006)。
+[kit]
+repo = "f3liz-casa/noraneko"
+commit = "e820cfb0e9ca046a54f991945f5b061523366d95"
+# 写し先の dir の中で、kit のものではない(registry が持つ)もの
+keep = ["tooling/webext-actors/test", "tooling/webext-actors/deno.test.json"]
