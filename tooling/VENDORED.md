@@ -1,8 +1,10 @@
 **2026-12-21 から: 道具の元は noraneko の `kit/`。** どの commit から借りているかは repo の root の
 `kit.lock`、何をどこへ写すかはその commit の `kit/vendor.json`。上げるときは
 `ruby scripts/kit.rb pull <commit>`(手で写さない)。CI は `scripts/kit.rb check` で、写しがその commit と同じかを見る。
-kit のものは webext-actors/(test/ と deno.test.json を除く)、scripts/build-drop.rb、scripts/lib/drops_spec.rb。
+kit のものは webext-actors/(test/ を除く)、scripts/build-drop.rb、scripts/lib/drops_spec.rb。
 試験(webext-actors/test/)と殻(drops/std-actor)は registry のもの。
+**2026-12-22 から: 道具は Node。** kit の deno.json と deno.lock は package.json と package-lock.json に変わった
+(noraneko の docs/decisions/0008)。試験は `node --import ./test/_hooks.ts --test test/*_test.ts`。
 
 以下は、それより前の記録。
 

@@ -3,6 +3,6 @@
 # 何をどこへ写すかは、その commit の kit/vendor.json が決める(noraneko の docs/decisions/0006)。
 [kit]
 repo = "f3liz-casa/noraneko"
-commit = "f4aa19ba61900a16da8fd421d8ecb5834cd0f4ba"
+commit = "a0a4cebe84ed2fa28b8c6aea4af2a3661861d44f"
 # 写し先の dir の中で、kit のものではない(registry が持つ)もの
-keep = ["tooling/webext-actors/test", "tooling/webext-actors/deno.test.json"]
+keep = ["tooling/webext-actors/test"]

@@ -4,8 +4,8 @@
 #   ruby scripts/build.rb drops/<name>      → _build/<name>/{<actor>.xpi, manifest.json}
 #   ruby scripts/build.rb --dev drops/<name>  手元の輪(版に四つ目を足す。scripts/dev.rb が使う)
 #
-# 1. _stage/<name>/ に tooling/webext-actors(build.ts、_shared、tsdown の設定、deno.lock)と drops/<name>/src/<actor>/ を並べる
-# 2. deno task build(actor → _dist/<actor>/)
+# 1. _stage/<name>/ に tooling/webext-actors(build.ts、_shared、tsdown の設定、package-lock.json)と drops/<name>/src/<actor>/ を並べる
+# 2. node build.ts(actor → _dist/<actor>/)
 # 3. scripts/build-drop.rb(reproducible、syntax check、minify 禁止、source 同梱)
 # manifest の source は「この registry の、この commit の、drops/<name>/src」。正体は drop.toml の uuid、name は札。
 require "fileutils"
@@ -209,9 +209,9 @@ puts "deps: #{resolved.map { |r| "#{r[:name]} #{r[:version]}#{r[:note]}" }.join(
 
 # 1. _stage/<name>/ に、tooling の道具と drop の src を並べる
 stage = File.join(root, "_stage", name)
-# node_modules だけは残す。stage ごと消すと `deno install` が毎回 33MB を
-# 置き直して、一周が 1.7 秒から 5 秒になる(手元の輪 scripts/dev.rb がそれだけ遅くなる)。
-# 中身は deno.lock が決めているので、残しても古いものが混ざることは無い(--frozen が見る)
+# node_modules だけは残す。stage ごと消すと npm が毎回置き直して、一周が数秒のびる
+# (手元の輪 scripts/dev.rb がそれだけ遅くなる)。中身は package-lock.json が決める。
+# lock が前の回と同じなら入れ直さない(下の 2)
 nm = File.join(stage, "node_modules")
 parked = File.join(root, "_stage", ".node_modules-#{name}")
 FileUtils.rm_rf(parked)
@@ -221,7 +221,7 @@ FileUtils.mkdir_p(stage)
 File.rename(parked, nm) if File.directory?(parked)
 # tsubakic は ops/*.tsubaki を .tsb に畳む道具(走らせる側は parser を持たない)。
 # ビルドのときにだけ動くので xpi には入らない -- stage に置いて build.ts が呼ぶ。
-%w[build.ts _shared tsubakic tsdown.actor.config.ts tsdown.content.config.ts tsdown.lib.config.ts deno.json deno.lock tsconfig.json].each do |f|
+%w[build.ts _shared tsubakic tsdown.actor.config.ts tsdown.content.config.ts tsdown.lib.config.ts package.json package-lock.json tsconfig.json].each do |f|
   FileUtils.cp_r(File.join(root, "tooling/webext-actors", f), stage)
 end
 # 殻が読む表。build.ts はここから読む(木のほうは drops/std-actor/src/abi.json、
@@ -258,7 +258,7 @@ File.write(File.join(stage, "drop.json"), JSON.pretty_generate({
 
 # deps を **package として** _deps/<name>/ に並べる。
 #
-# 前はここで deno.json の imports に一行ずつ足していた。それだと名前を引けるのは
+# 前はここで(deno のころの)deno.json の imports に一行ずつ足していた。それだと名前を引けるのは
 # deno だけで、束ねる側(rolldown)は別に alias と external を持つことになる ──
 # 同じことが三か所に書かれて、しかも**親側の config にだけ無かった**。
 # `Could not resolve 'std-actor'` の警告はそれで、いまは tree-shake で消えているから
@@ -266,18 +266,14 @@ File.write(File.join(stage, "drop.json"), JSON.pretty_generate({
 # 出て、親プロセスで転ぶ(親には殻を差し込む場所が無い)。
 #
 # なので npm と同じ形にする: dep に package.json(name / version / exports)を付け、
-# stage の package.json が `file:` で指して、`deno install` が node_modules に
-# symlink を張る。あとは**誰でも同じ規則で名前を引ける** -- deno も、rolldown も、
+# stage の package.json が `file:` で指して、`npm install` が node_modules に
+# symlink を張る。あとは**誰でも同じ規則で名前を引ける** -- node も、rolldown も、
 # 親側も content 側も。external は「実行時にどこから来るか」の話なので、そのまま残る。
-deno_json = JSON.parse(File.read(File.join(stage, "deno.json")))
-# 名前はここでは要らない。stage は誰からも import されないのに、名前があって exports が
-# 無いと deno が毎回「"exports" field should be specified」と言う(前からあった四行)
-deno_json.delete("name")
+# (kit の道具は devDependencies、drop の dep は dependencies。tsdown は dependencies を束ねない)
+pkg_json = JSON.parse(File.read(File.join(stage, "package.json")))
+pkg_deps = {}
 
 unless resolved.empty?
-  # node_modules をこちらで作る(file: の dep は manual でしか通らない)
-  deno_json["nodeModulesDir"] = "manual"
-  pkg_deps = {}
   resolved.each do |r|
     # dep の ops(std.tsubaki)は、使う側の _dist/<actor>/ops/<dep>/ へ写される(build.ts)
     if r[:ops]
@@ -305,41 +301,47 @@ unless resolved.empty?
       Dir.glob(File.join(dep_dir, "lib", "*.ts")).any? { |f| File.read(f).include?(%(from "../abi.json")) }
     pkg_deps[r[:name]] = "file:./_deps/#{r[:name]}"
   end
-  # npm と同じ宣言。node_modules に居るだけでは足りない(deno も rolldown も、
-  # 「依存だと書いてあるもの」しか名前で引かない)
-  File.write(File.join(stage, "package.json"), JSON.pretty_generate({
-    name: "@nora/stage", private: true, type: "module", dependencies: pkg_deps,
-  }) + "\n") unless pkg_deps.empty?
+  # npm と同じ宣言。node_modules に居るだけでは足りない(tsdown は「依存だと書いてあるもの」を外に置く)
+  pkg_json["dependencies"] = pkg_deps unless pkg_deps.empty?
   # JSX は dep のものを使う(preact を drop に同梱しないため)。jsx-runtime.ts を持つ dep のうち、いちばん後(直接の dep)
   jsx = resolved.reverse.find { |r| File.file?(File.join(r[:dir], "src", "lib", "jsx-runtime.ts")) }
   if jsx
-    deno_json["compilerOptions"]["jsxImportSource"] = jsx[:name]
     tsconfig = JSON.parse(File.read(File.join(stage, "tsconfig.json")))
     tsconfig["compilerOptions"]["jsxImportSource"] = jsx[:name]
     File.write(File.join(stage, "tsconfig.json"), JSON.pretty_generate(tsconfig) + "\n")
     puts "jsx: #{jsx[:name]}"
   end
 end
-File.write(File.join(stage, "deno.json"), JSON.pretty_generate(deno_json) + "\n")
+File.write(File.join(stage, "package.json"), JSON.pretty_generate(pkg_json) + "\n")
 
 # 2. stage の中で build する
 Dir.chdir(stage) do
-  # deno install --frozen:
-  #   deno.json の imports(tsdown、birpc、@std/path)とその依存を、deno.lock の版と integrity のとおりに取ってくる。
-  #   lock に無いもの・hash が違うものが来たら止まる(= vendor と同じ保証。binary は repo に積まない)
-  system("mise", "exec", "--", "deno", "install", "-q", "--frozen") or abort "deno install failed (lock と違う? tooling/webext-actors/deno.lock)"
+  # npm ci:
+  #   package.json の道具(tsdown、birpc、preact …)とその依存を、package-lock.json の版と integrity のとおりに取ってくる。
+  #   lock と package.json が食い違えば止まる(= vendor と同じ保証。binary は repo に積まない)。
+  #   drop の dep(file:)があるときは lock に無いので npm install。それでも lock にある道具は lock の版のまま
+  #   (lock は stage の中で書き換わるだけ。tooling/ のものは触らない)。
+  #   前の回と同じ lock と package.json なら入れ直さない
+  lock = File.read("package-lock.json") + File.read("package.json")
+  seen = File.join("node_modules", ".stage-lock")
+  unless File.file?(seen) && File.read(seen) == lock
+    cmd = pkg_deps.empty? ? "ci" : "install"
+    system("mise", "exec", "--", "npm", cmd, "--no-audit", "--no-fund", "--ignore-scripts", "--loglevel=error") or
+      abort "npm #{cmd} failed (lock と違う? tooling/webext-actors/package-lock.json)"
+    File.write(seen, lock)
+  end
 
-  # deno task build(= build.ts):
+  # node build.ts:
   #   stage の下の dir(= actor)ごとに actor.ts を読んで、_dist/<actor>/ に
   #   manifest.json / schema.json / api.js / background.js を生成し、tsdown で actor.mjs(親)と content.js(ページ側)を
   #   minify なしで束ねる。詳しくは docs/BUILD.md の 2
-  system("mise", "exec", "--", "deno", "task", "build") or abort "webext-actors build failed"
+  system("mise", "exec", "--", "node", "build.ts") or abort "webext-actors build failed"
 end
 
 # 3. build-drop.rb(scripts/build-drop.rb):
 #   _dist/<actor>/ を xpi に固める。xpi = ただの zip(拡張子が違うだけ。unzip で開ける)。
 #   版を <meta.version>.<commit の分> に、api.js の import 先を resource://<alias>/ に、
-#   source/ を同梱し、deno check と minify 禁止の門を通し、mtime と権限を揃えて TZ=UTC で zip。manifest.json に sha256。
+#   source/ を同梱し、node --check と minify 禁止の門を通し、mtime と権限を揃えて TZ=UTC で zip。manifest.json に sha256。
 #   BUILD_* は registry 向けの置き場(noraneko の testbed と同じ script を、path だけ差し替えて使う)。docs/BUILD.md の 3〜6
 env = {
   "BUILD_ROOT" => root, # git の repo(commit の時刻と、manifest の source.repo / commit)

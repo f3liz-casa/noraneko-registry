@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // 殻が drop に許していることの表(abi/v1.json)が、本当に効いているか。
 //
-//     mise exec -- deno test --no-check --allow-read --config deno.test.json _shared/
+//     cd tooling/webext-actors && mise exec -- node --import ./test/_hooks.ts --test test/*_test.ts
 //
 // ここが緩むと、入れる人の画面に出ている「これ以外のことはできません」が嘘になる。
 
-import { assert, assertEquals, assertFalse, assertThrows } from "jsr:@std/assert@^1.0.0";
+import { test, assert, assertEquals, assertFalse, assertThrows, readDirSync, readTextFileSync, type DirEntry } from "./_node.ts";
 import abi from "../../../abi/v1.json" with { type: "json" };
 import { allowProp, toPreact } from "../../../drops/std-actor/src/lib/vnode.ts";
 import { COMMANDS } from "../../../drops/std-actor/src/lib/commands.ts";
@@ -20,14 +20,14 @@ const quiet = <T>(fn: () => T): T => {
   }
 };
 
-Deno.test("表が、四つとも中身を持っている", () => {
+test("表が、四つとも中身を持っている", () => {
   assert(abi.tags.length > 0);
   assert(abi.props.any.length > 0);
   assert(Object.keys(abi.permissions).length > 0);
   assert(Object.keys(abi.effects).length > 0);
 });
 
-Deno.test("effect が名指しする permission は、表にある名前だけ", () => {
+test("effect が名指しする permission は、表にある名前だけ", () => {
   for (const [name, e] of Object.entries(abi.effects)) {
     if (e.permission === null) continue;
     assert(
@@ -44,7 +44,7 @@ Deno.test("effect が名指しする permission は、表にある名前だけ",
   }
 });
 
-Deno.test("段のある permission は、段ごとに日本語がある", () => {
+test("段のある permission は、段ごとに日本語がある", () => {
   for (const [name, p] of Object.entries(abi.permissions)) {
     if (p.shape !== "level") continue;
     const levels = (p as { levels?: Record<string, string> }).levels ?? {};
@@ -57,7 +57,7 @@ Deno.test("段のある permission は、段ごとに日本語がある", () => 
 
 // 表に有る段は、**その段の effect が殻に有る**ことでもある。まだ無い段を先に
 // 載せると、入れる人の画面に裏づけの無い行が出るので、そこは数で見張っておく。
-Deno.test('tabs の段は、読む と 手を入れる の二つ', () => {
+test('tabs の段は、読む と 手を入れる の二つ', () => {
   assertEquals(Object.keys((abi.permissions.tabs as { levels: Record<string, string> }).levels), [
     "read",
     "write",
@@ -67,7 +67,7 @@ Deno.test('tabs の段は、読む と 手を入れる の二つ', () => {
 // 段を名指しする effect は、その permission の段に本当に有る名前を言っていること。
 // ここがずれると、check-drop が「段が足りない」と言えなくなって、殻だけが断る
 // ── つまり、出したあとに実機で気づくことになる。
-Deno.test("段を名指しする effect は、その permission に有る段を言っている", () => {
+test("段を名指しする effect は、その permission に有る段を言っている", () => {
   const effects = abi.effects as Record<string, { permission?: string | null; level?: string }>;
   for (const [name, e] of Object.entries(effects)) {
     if (!e.level) continue;
@@ -77,7 +77,7 @@ Deno.test("段を名指しする effect は、その permission に有る段を�
   }
 });
 
-Deno.test("混ぜられる menu は、本体のどの popup かを持っている", () => {
+test("混ぜられる menu は、本体のどの popup かを持っている", () => {
   for (const [name, m] of Object.entries(abi.menus as Record<string, { id?: string; about?: string }>)) {
     if (name === "note") continue;
     assert(m.id, `menus の ${name} に id が無い(どの popup か分からない)`);
@@ -85,7 +85,7 @@ Deno.test("混ぜられる menu は、本体のどの popup かを持ってい�
   }
 });
 
-Deno.test("見ていられる出来事は、聞く名前を持っている", () => {
+test("見ていられる出来事は、聞く名前を持っている", () => {
   for (const [name, e] of Object.entries(abi.tab_events as Record<string, { event?: string }>)) {
     if (name === "note") continue;
     assert(e.event, `tab_events の ${name} に event が無い(何を聞けばいいのか分からない)`);
@@ -94,32 +94,32 @@ Deno.test("見ていられる出来事は、聞く名前を持っている", () 
 
 // 目印の名前に uuid が入っているのが、**二枚の drop が混ざらない**ということ。
 // ここが短くなると、同じ名前を使う二枚が、静かに互いの目印を消し合う。
-Deno.test("タブの目印は、その drop のものだと名前で分かる", () => {
+test("タブの目印は、その drop のものだと名前で分かる", () => {
   assert(abi.mark_attr.prefix.startsWith("data-nora-"));
   assert(abi.mark_attr.prefix.includes("<uuid>"));
   assertEquals(abi.mark_attr.token, "{attr}");
 });
 
-Deno.test("names の permission は、日本語に {names} の place がある", () => {
+test("names の permission は、日本語に {names} の place がある", () => {
   for (const [name, p] of Object.entries(abi.permissions)) {
     if (p.shape !== "names") continue;
     assert(p.ja.includes("{names}"), `${name} の ja に {names} が無い(何を許したのか出ない)`);
   }
 });
 
-Deno.test("表に有る属性は通る", () => {
+test("表に有る属性は通る", () => {
   assert(allowProp("vbox", "id", "x"));
   assert(allowProp("toolbarbutton", "tooltiptext", "ねこ"));
   assert(allowProp("label", "aria-label", "ねこ")); // prefixes
 });
 
-Deno.test("表に無い属性は落ちる", () => {
+test("表に無い属性は落ちる", () => {
   assertFalse(quiet(() => allowProp("div", "dangerouslySetInnerHTML", "<b>")));
   assertFalse(quiet(() => allowProp("div", "onclick", "alert(1)")));
   assertFalse(quiet(() => allowProp("div", "srcdoc", "<b>")));
 });
 
-Deno.test("URL の属性は、表に挙げた scheme だけ", () => {
+test("URL の属性は、表に挙げた scheme だけ", () => {
   assert(allowProp("image", "src", "https://example.com/a.png"));
   assert(allowProp("toolbarbutton", "image", "page-icon:https://example.com/"));
   assertFalse(quiet(() => allowProp("image", "src", "ftp://example.com/a.png")));
@@ -127,23 +127,23 @@ Deno.test("URL の属性は、表に挙げた scheme だけ", () => {
   assertFalse(quiet(() => allowProp("a", "href", "file:///etc/passwd")));
 });
 
-Deno.test("知らない tag は、その場で断る", () => {
+test("知らない tag は、その場で断る", () => {
   assertThrows(() => toPreact({ tag: "iframe", props: {}, kids: [] }, () => {}));
   assertThrows(() => toPreact({ tag: "script", props: {}, kids: [] }, () => {}));
 });
 
-Deno.test("<browser> は宣言した drop だけ", () => {
+test("<browser> は宣言した drop だけ", () => {
   assertThrows(() => toPreact({ tag: "browser", props: {}, kids: [] }, () => {}));
   const ok = toPreact({ tag: "browser", props: {}, kids: [] }, () => {}, { webFrame: true });
   assertEquals(typeof ok, "object");
 });
 
-Deno.test("Firefox 自身のアイコンは通る。ほかの chrome: は通らない", () => {
+test("Firefox 自身のアイコンは通る。ほかの chrome: は通らない", () => {
   assert(allowProp("toolbarbutton", "image", "chrome://global/skin/icons/plus.svg"));
   assertFalse(quiet(() => allowProp("toolbarbutton", "image", "chrome://browser/content/browser.xhtml")));
 });
 
-Deno.test("<browser> に載せる URL は http も https も", () => {
+test("<browser> に載せる URL は http も https も", () => {
   assert(allowProp("browser", "src", "http://example.com/"));
   assert(allowProp("browser", "src", "https://example.com/"));
 });
@@ -152,11 +152,11 @@ Deno.test("<browser> に載せる URL は http も https も", () => {
 // 「drop が実際に書いていること」と合っていないと意味がない -- 表のほうが狭いと、
 // drop は静かに絵を失う(実際に一度そうなった: plus.svg が chrome:// で落ちた)。
 // 手元の輪(drop test)ができるまでの、いちばん安い見張り。
-Deno.test("registry の drop が書いている URL は、全部この表を通る", async () => {
+test("registry の drop が書いている URL は、全部この表を通る", async () => {
   const root = new URL("../../../drops/", import.meta.url);
-  let dirs: Deno.DirEntry[];
+  let dirs: DirEntry[];
   try {
-    dirs = [...Deno.readDirSync(root)];
+    dirs = [...readDirSync(root)];
   } catch {
     return; // stage の中(drops/ が無い)では、この試験は無い
   }
@@ -167,9 +167,9 @@ Deno.test("registry の drop が書いている URL は、全部この表を通�
     const ops = new URL(`${d.name}/src/`, root);
     let files: string[];
     try {
-      files = [...Deno.readDirSync(ops)].flatMap((a) => {
+      files = [...readDirSync(ops)].flatMap((a) => {
         try {
-          return [...Deno.readDirSync(new URL(`${a.name}/ops/`, ops))]
+          return [...readDirSync(new URL(`${a.name}/ops/`, ops))]
             .filter((f) => f.name.endsWith(".tsubaki"))
             .map((f) => `${a.name}/ops/${f.name}`);
         } catch {
@@ -180,7 +180,7 @@ Deno.test("registry の drop が書いている URL は、全部この表を通�
       continue;
     }
     for (const f of files) {
-      const text = Deno.readTextFileSync(new URL(f, ops));
+      const text = readTextFileSync(new URL(f, ops));
       for (const m of text.matchAll(literal)) {
         if (!quiet(() => allowProp("x", m[1], m[2]))) bad.push(`${d.name}/${f}: ${m[1]} = ${m[2]}`);
       }
@@ -191,11 +191,11 @@ Deno.test("registry の drop が書いている URL は、全部この表を通�
 
 // 同じ筋で、menu の名前も。表に無い名前を書いた drop は、実機では行が出ないだけ
 // (console に一行は出るが、出す前に言えるなら、そのほうがいい)。
-Deno.test("registry の drop が名指ししている menu は、表に有る", () => {
+test("registry の drop が名指ししている menu は、表に有る", () => {
   const root = new URL("../../../drops/", import.meta.url);
-  let dirs: Deno.DirEntry[];
+  let dirs: DirEntry[];
   try {
-    dirs = [...Deno.readDirSync(root)];
+    dirs = [...readDirSync(root)];
   } catch {
     return; // stage の中(drops/ が無い)では、この試験は無い
   }
@@ -203,22 +203,22 @@ Deno.test("registry の drop が名指ししている menu は、表に有る", 
   for (const d of dirs) {
     if (!d.isDirectory) continue;
     const src = new URL(`${d.name}/src/`, root);
-    let actors: Deno.DirEntry[];
+    let actors: DirEntry[];
     try {
-      actors = [...Deno.readDirSync(src)];
+      actors = [...readDirSync(src)];
     } catch {
       continue;
     }
     for (const a of actors) {
-      let ops: Deno.DirEntry[];
+      let ops: DirEntry[];
       try {
-        ops = [...Deno.readDirSync(new URL(`${a.name}/ops/`, src))];
+        ops = [...readDirSync(new URL(`${a.name}/ops/`, src))];
       } catch {
         continue;
       }
       for (const f of ops) {
         if (!f.name.endsWith(".tsubaki")) continue;
-        const text = Deno.readTextFileSync(new URL(`${a.name}/ops/${f.name}`, src));
+        const text = readTextFileSync(new URL(`${a.name}/ops/${f.name}`, src));
         for (const m of text.matchAll(/\bmenu\s*=\s*"([^"]+)"/g)) {
           if (!Object.hasOwn(abi.menus, m[1])) bad.push(`${d.name}/${a.name}: 表に無い menu ${m[1]}`);
         }
@@ -230,27 +230,27 @@ Deno.test("registry の drop が名指ししている menu は、表に有る", 
 
 // --- 言葉(t(:key) → 字) -------------------------------------------------------
 
-Deno.test("鍵は、選び終わった表の字になる", () => {
+test("鍵は、選び終わった表の字になる", () => {
   const node = { tag: "label", props: { value: { __type: "T", key: "add" } }, kids: [] };
   const out = toPreact(node, () => {}, { text: { add: "いまのタブを足す" } }) as
     { props: Record<string, unknown> };
   assertEquals(out.props.value, "いまのタブを足す");
 });
 
-Deno.test("子の位置の鍵も、字になる", () => {
+test("子の位置の鍵も、字になる", () => {
   const node = { tag: "description", props: {}, kids: [{ __type: "T", key: "close" }] };
   const out = toPreact(node, () => {}, { text: { close: "閉じる" } }) as { kids: unknown[] };
   assertEquals(out.kids, ["閉じる"]);
 });
 
-Deno.test("並べていない鍵は、鍵そのものが出る(黙って消えない)", () => {
+test("並べていない鍵は、鍵そのものが出る(黙って消えない)", () => {
   const node = { tag: "label", props: { value: { __type: "T", key: "nope" } }, kids: [] };
   const out = quiet(() => toPreact(node, () => {}, { text: {} })) as
     { props: Record<string, unknown> };
   assertEquals(out.props.value, "nope");
 });
 
-Deno.test("字にしても、属性の表は通る", () => {
+test("字にしても、属性の表は通る", () => {
   const node = { tag: "label", props: { onclick: { __type: "T", key: "add" } }, kids: [] };
   const out = quiet(() => toPreact(node, () => {}, { text: { add: "x" } })) as
     { props: Record<string, unknown> };
@@ -259,11 +259,11 @@ Deno.test("字にしても、属性の表は通る", () => {
 
 // registry の drop が t(:key) で呼んでいる鍵が、strings.toml に並んでいるか。
 // 並んでいないと実機で鍵がそのまま出る -- 出てはいるので気づけるが、出す前に言う。
-Deno.test("drop が呼んでいる鍵は、strings.toml に並んでいる", () => {
+test("drop が呼んでいる鍵は、strings.toml に並んでいる", () => {
   const root = new URL("../../../drops/", import.meta.url);
-  let dirs: Deno.DirEntry[];
+  let dirs: DirEntry[];
   try {
-    dirs = [...Deno.readDirSync(root)];
+    dirs = [...readDirSync(root)];
   } catch {
     return;
   }
@@ -271,29 +271,29 @@ Deno.test("drop が呼んでいる鍵は、strings.toml に並んでいる", () 
   for (const d of dirs) {
     if (!d.isDirectory) continue;
     const src = new URL(`${d.name}/src/`, root);
-    let actors: Deno.DirEntry[];
+    let actors: DirEntry[];
     try {
-      actors = [...Deno.readDirSync(src)];
+      actors = [...readDirSync(src)];
     } catch {
       continue;
     }
     for (const a of actors) {
-      let ops: Deno.DirEntry[];
+      let ops: DirEntry[];
       try {
-        ops = [...Deno.readDirSync(new URL(`${a.name}/ops/`, src))];
+        ops = [...readDirSync(new URL(`${a.name}/ops/`, src))];
       } catch {
         continue;
       }
       const used = new Set<string>();
       for (const f of ops) {
         if (!f.name.endsWith(".tsubaki")) continue;
-        const text = Deno.readTextFileSync(new URL(`${a.name}/ops/${f.name}`, src));
+        const text = readTextFileSync(new URL(`${a.name}/ops/${f.name}`, src));
         for (const m of text.matchAll(/\bt\(:([A-Za-z_][A-Za-z0-9_]*)\)/g)) used.add(m[1]);
       }
       if (used.size === 0) continue;
       let strings = "";
       try {
-        strings = Deno.readTextFileSync(new URL(`${a.name}/strings.toml`, src));
+        strings = readTextFileSync(new URL(`${a.name}/strings.toml`, src));
       } catch {
         bad.push(`${d.name}/${a.name}: t(:...) を使っているのに strings.toml が無い`);
         continue;
@@ -331,45 +331,45 @@ function attrsOf(v: unknown): Record<string, string> {
 }
 const aKey = (combo: string) => ({ tag: "key", props: { combo }, kids: [] });
 
-Deno.test("宣言した組み合わせは、XUL の押しかたに綴り直される", () => {
+test("宣言した組み合わせは、XUL の押しかたに綴り直される", () => {
   const out = attrsOf(toPreact(aKey("Accel+Alt+Z"), () => {}, { keys: ["Accel+Alt+Z"] }));
   assertEquals(out.modifiers, "accel alt");
   assertEquals(out.key, "Z");
 });
 
-Deno.test("指の順も大小も、押しかたを変えない", () => {
+test("指の順も大小も、押しかたを変えない", () => {
   const out = attrsOf(toPreact(aKey("alt+ACCEL+z"), () => {}, { keys: ["Accel+Alt+Z"] }));
   assertEquals(out.key, "Z");
 });
 
-Deno.test("名前のある鍵は keycode に(指が無ければ modifiers も無い)", () => {
+test("名前のある鍵は keycode に(指が無ければ modifiers も無い)", () => {
   const out = attrsOf(toPreact(aKey("F2"), () => {}, { keys: ["F2"] }));
   assertEquals(out.keycode, "VK_F2");
   assertEquals(out.modifiers, undefined);
 });
 
-Deno.test("宣言に無い組み合わせは、その <key> だけ置かない", () => {
+test("宣言に無い組み合わせは、その <key> だけ置かない", () => {
   assertEquals(quiet(() => toPreact(aKey("Ctrl+T"), () => {}, { keys: ["F2"] })), null);
 });
 
-Deno.test("一つ落ちても、隣の鍵は生きている", () => {
+test("一つ落ちても、隣の鍵は生きている", () => {
   const node = { tag: "fragment", props: {}, kids: [aKey("Ctrl+T"), aKey("F2")] };
   const out = quiet(() => toPreact(node, () => {}, { keys: ["F2"] })) as { kids: unknown[] };
   assertEquals(out.kids[0], null);
   assertEquals(attrsOf(out.kids[1]).keycode, "VK_F2");
 });
 
-Deno.test("keys を宣言していない drop は、<key> を書けない", () => {
+test("keys を宣言していない drop は、<key> を書けない", () => {
   assertThrows(() => toPreact(aKey("F2"), () => {}, {}));
 });
 
 // drop.toml に並んだ字が、殻の読める綴りか。読めない字は実機で「宣言はしたのに
 // 鍵が置かれない」になる -- 出している行だけが残るので、出す前にここで言う。
-Deno.test("registry の drop が宣言した鍵は、全部この綴りで読める", () => {
+test("registry の drop が宣言した鍵は、全部この綴りで読める", () => {
   const root = new URL("../../../drops/", import.meta.url);
-  let dirs: Deno.DirEntry[];
+  let dirs: DirEntry[];
   try {
-    dirs = [...Deno.readDirSync(root)];
+    dirs = [...readDirSync(root)];
   } catch {
     return; // stage の中(drops/ が無い)では、この試験は無い
   }
@@ -378,7 +378,7 @@ Deno.test("registry の drop が宣言した鍵は、全部この綴りで読め
     if (!d.isDirectory) continue;
     let toml = "";
     try {
-      toml = Deno.readTextFileSync(new URL(`${d.name}/drop.toml`, root));
+      toml = readTextFileSync(new URL(`${d.name}/drop.toml`, root));
     } catch {
       continue;
     }
@@ -398,22 +398,22 @@ Deno.test("registry の drop が宣言した鍵は、全部この綴りで読め
 // commands.ts(その名前が呼ぶもの)。**どちらか片方にだけ有る名前**が、いちばん
 // 静かに壊れる ── 宣言は通るのに何も起きない、あるいは画面に出ないのに動く。
 
-Deno.test("命令の表は、abi と殻で同じ顔ぶれ", () => {
+test("命令の表は、abi と殻で同じ顔ぶれ", () => {
   assertEquals(Object.keys(COMMANDS).sort(), Object.keys(abi.commands).sort());
 });
 
-Deno.test("命令には、入れる人に出る日本語が一つずつある", () => {
+test("命令には、入れる人に出る日本語が一つずつある", () => {
   for (const [name, c] of Object.entries(abi.commands)) {
     assert((c as { ja: string }).ja.length > 0, `${name} に ja が無い`);
   }
 });
 
 // drop.toml が宣言した命令が表に無いと、宣言だけが画面に出て、何も起きない。
-Deno.test("registry の drop が宣言した命令は、全部表にある", () => {
+test("registry の drop が宣言した命令は、全部表にある", () => {
   const root = new URL("../../../drops/", import.meta.url);
-  let dirs: Deno.DirEntry[];
+  let dirs: DirEntry[];
   try {
-    dirs = [...Deno.readDirSync(root)];
+    dirs = [...readDirSync(root)];
   } catch {
     return; // stage の中(drops/ が無い)では、この試験は無い
   }
@@ -422,7 +422,7 @@ Deno.test("registry の drop が宣言した命令は、全部表にある", () 
     if (!d.isDirectory) continue;
     let toml = "";
     try {
-      toml = Deno.readTextFileSync(new URL(`${d.name}/drop.toml`, root));
+      toml = readTextFileSync(new URL(`${d.name}/drop.toml`, root));
     } catch {
       continue;
     }
@@ -437,7 +437,7 @@ Deno.test("registry の drop が宣言した命令は、全部表にある", () 
 
 // --- ツールバーの置き場所 -------------------------------------------------------
 
-Deno.test("toolbar の area には、日本語の名前が一つずつある", () => {
+test("toolbar の area には、日本語の名前が一つずつある", () => {
   const areas = Object.entries(abi.toolbar_areas).filter(([k]) => k !== "note");
   assert(areas.length > 0);
   for (const [name, ja] of areas) {
@@ -452,7 +452,7 @@ Deno.test("toolbar の area には、日本語の名前が一つずつある", (
 const aFrame = (page: string) => ({ tag: "browser", props: { page }, kids: [] });
 const framePolicy = { webFrame: true, browserPages: ["bookmarks"] };
 
-Deno.test("browser_pages の一行ずつに、日本語と読み込む先がある", () => {
+test("browser_pages の一行ずつに、日本語と読み込む先がある", () => {
   for (const [name, p] of Object.entries(abi.browser_pages)) {
     if (name === "note") continue;
     const row = p as { ja: string; url: string };
@@ -461,14 +461,14 @@ Deno.test("browser_pages の一行ずつに、日本語と読み込む先があ�
   }
 });
 
-Deno.test("宣言した名前は、表の URL になる", () => {
+test("宣言した名前は、表の URL になる", () => {
   const out = toPreact(aFrame("bookmarks"), () => {}, framePolicy) as
     { props: Record<string, unknown> };
   assertEquals(out.props.src, abi.browser_pages.bookmarks.url);
   assertEquals(out.props.page, undefined); // 名前は属性として出ていかない
 });
 
-Deno.test("ブラウザ自身のページは、remote な窓では開かない", () => {
+test("ブラウザ自身のページは、remote な窓では開かない", () => {
   const own = toPreact(aFrame("bookmarks"), () => {}, framePolicy) as
     { props: Record<string, unknown> };
   assertEquals(own.props.remote, undefined);
@@ -483,15 +483,15 @@ Deno.test("ブラウザ自身のページは、remote な窓では開かない",
   assertEquals(web.props.type, "content");
 });
 
-Deno.test("表に無いページは、その <browser> だけ置かない", () => {
+test("表に無いページは、その <browser> だけ置かない", () => {
   assertEquals(quiet(() => toPreact(aFrame("preferences"), () => {}, framePolicy)), null);
 });
 
-Deno.test("宣言に無いページも、その <browser> だけ置かない", () => {
+test("宣言に無いページも、その <browser> だけ置かない", () => {
   assertEquals(quiet(() => toPreact(aFrame("history"), () => {}, framePolicy)), null);
 });
 
-Deno.test("名前を使わない <browser> に、勝手な chrome: は載らない", () => {
+test("名前を使わない <browser> に、勝手な chrome: は載らない", () => {
   const out = toPreact(
     { tag: "browser", props: { src: "chrome://browser/content/browser.xhtml" }, kids: [] },
     () => {},
@@ -500,11 +500,11 @@ Deno.test("名前を使わない <browser> に、勝手な chrome: は載らな�
   assertEquals(out.props.src, undefined);
 });
 
-Deno.test("registry の drop が宣言したページは、全部表にある", () => {
+test("registry の drop が宣言したページは、全部表にある", () => {
   const root = new URL("../../../drops/", import.meta.url);
-  let dirs: Deno.DirEntry[];
+  let dirs: DirEntry[];
   try {
-    dirs = [...Deno.readDirSync(root)];
+    dirs = [...readDirSync(root)];
   } catch {
     return;
   }
@@ -513,7 +513,7 @@ Deno.test("registry の drop が宣言したページは、全部表にある", 
     if (!d.isDirectory) continue;
     let toml = "";
     try {
-      toml = Deno.readTextFileSync(new URL(`${d.name}/drop.toml`, root));
+      toml = readTextFileSync(new URL(`${d.name}/drop.toml`, root));
     } catch {
       continue;
     }

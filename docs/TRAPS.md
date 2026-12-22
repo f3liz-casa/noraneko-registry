@@ -142,14 +142,14 @@ zip は `-q -X -D`(extra field 無し、dir entry 無し)、file 一覧は sort 
 生成された JS は引数が改行をまたぐことがある。前の api.js がそうだった(いまの parent/child.sys.mjs は一行)。
 書き換えは正規表現で「丸ごと」当てて、当たらなかったら abort する(黙って素通りさせない)。
 
-### `deno.lock` と `--frozen`
+### lock と `npm ci`
 
-依存を lock と違う版で取ると bytes が変わる。`deno install --frozen` で、lock に無いものが来たら止める。
-tooling を上げるときは lock も作り直して commit。
+依存を lock と違う版で取ると bytes が変わる。`npm ci` で、lock と package.json が食い違えば止める
+(2026-12 までは deno.lock と `deno install --frozen` だった)。tooling を上げるときは noraneko の kit/ で lock を作り直す。
 
 ### 壊れた印を入れて一日溶かした
 
-content.js に `\n` を文字通り書いてしまい SyntaxError。固める前に `deno check --quiet` で parse する。
+content.js に `\n` を文字通り書いてしまい SyntaxError。固める前に `node --check` で parse する。
 minify(一行 400 文字超)も断る。読めない JS は drop にしない。
 
 ## CI / GitHub
