@@ -1,3 +1,11 @@
+**2026-12-21 から: 道具の元は noraneko の `kit/`。** どの commit から借りているかは repo の root の
+`kit.lock`、何をどこへ写すかはその commit の `kit/vendor.json`。上げるときは
+`ruby scripts/kit.rb pull <commit>`(手で写さない)。CI は `scripts/kit.rb check` で、写しがその commit と同じかを見る。
+kit のものは webext-actors/(test/ と deno.test.json を除く)、scripts/build-drop.rb、scripts/lib/drops_spec.rb。
+試験(webext-actors/test/)と殻(drops/std-actor)は registry のもの。
+
+以下は、それより前の記録。
+
 noraneko(f3liz-casa/noraneko)の rftr-bridge 92762a0939c5b29a3c5827cb64a5aa69adb4eaa2 から vendor した build の道具。
 - webext-actors/: build.ts、_shared/(defineActor / contentRuntime / io / xul.d.ts の四つ。noraneko と
   同じ顔ぶれ)、tsdown の設定、deno.json(actor を _dist/<name>/ に固める。xpi は入れ物 + JSWindowActor。2026-09-08 に content script 式から替えた)
