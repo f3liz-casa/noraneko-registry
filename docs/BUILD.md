@@ -3,27 +3,27 @@
 `scripts/build.rb` がやっていることを、script を読まなくても分かるように書く。
 同じ commit から誰がやっても同じ bytes が出るのが約束(reproducible)。ずれたら、どこでずれたかがこの手順で分かる。
 
-道具: `mise install`(deno 2.9.6、ruby 3.4、node 24)、`zip`(Info-ZIP 3.0。mac も ubuntu もこれ)、`git`。
-依存(tsdown/rolldown、birpc、@std/path)は `tooling/webext-actors/deno.lock` で固定(integrity 込み)。`deno install --frozen` で、lock と違う bytes が来たら止まる。
+道具: `mise install`(node 24、ruby 3.4)、`zip`(Info-ZIP 3.0。mac も ubuntu もこれ)、`git`。
+依存(tsdown/rolldown、birpc、preact)は `tooling/webext-actors/package-lock.json` で固定(integrity 込み)。`npm ci` で、lock と食い違えば止まる。
 
 ## 0. 材料
 
 ```
 drops/<name>/drop.toml              uuid / name / note / contact / actors(uuid が正体、name は dir と同じ札)
 drops/<name>/src/<actor>/actor.ts   作者が書いたもの。parent(メインプロセス)と content(ページ側)の宣言
-tooling/webext-actors/              build.ts、_shared/(defineActor.ts、contentRuntime.ts、io.ts、xul.d.ts)、tsdown の設定、deno.json
+tooling/webext-actors/              build.ts、_shared/(defineActor.ts、contentRuntime.ts、io.ts、xul.d.ts)、tsdown の設定、package.json と package-lock.json
 drops/std-actor/src/lib/             殻(tsubakiActor / vnode / style / commands)。lib なので、配られるのは一枚だけ
 scripts/build-drop.rb               xpi に固める(下の 3〜6。noraneko の testbed と同じ script)
 ```
 
 ## 1. 並べる(stage)
 
-`_stage/<name>/` に `tooling/webext-actors/` の中身(`build.ts` `_shared/` `tsdown.*.config.ts` `deno.json` `tsconfig.json`)を写し、
+`_stage/<name>/` に `tooling/webext-actors/` の中身(`build.ts` `_shared/` `tsdown.*.config.ts` `package.json` `package-lock.json` `tsconfig.json`)を写し、
 `drops/<name>/src/<actor>/` を `_stage/<name>/<actor>/` に写す。build.ts は自分の dir の下の `_` で始まらない dir を actor と見なす。
 
 ```
 mkdir -p _stage/<name>
-cp -R tooling/webext-actors/{build.ts,_shared,tsdown.actor.config.ts,tsdown.content.config.ts,deno.json,deno.lock,tsconfig.json} _stage/<name>/
+cp -R tooling/webext-actors/{build.ts,_shared,tsdown.actor.config.ts,tsdown.content.config.ts,tsdown.lib.config.ts,package.json,package-lock.json,tsconfig.json} _stage/<name>/
 cp -R drops/<name>/src/<actor> _stage/<name>/<actor>
 cp abi/v1.json _stage/<name>/abi.json
 ```
@@ -34,23 +34,22 @@ cp abi/v1.json _stage/<name>/abi.json
 _stage/<name>/_deps/<dep>/lib/          その dep の src/lib
 _stage/<name>/_deps/<dep>/package.json  name / version / type / exports(".": "./lib/index.ts")
 _stage/<name>/_deps/<dep>/abi.json      その dep の source が ../abi.json を読むときだけ
-_stage/<name>/package.json              dependencies: { <dep>: "file:./_deps/<dep>" }
-_stage/<name>/deno.json                 nodeModulesDir: "manual"
+_stage/<name>/package.json              kit の package.json に dependencies: { <dep>: "file:./_deps/<dep>" } を足したもの
 ```
 
-`deno install` が `node_modules/<dep>` を `_deps/<dep>` への symlink にする。あとは
-**deno も rolldown も同じ規則で名前を引く** -- `import { runTsubakiActor } from "std-actor"` が、
+`npm install` が `node_modules/<dep>` を `_deps/<dep>` への symlink にする(dep が無ければ `npm ci`)。あとは
+**node も rolldown も同じ規則で名前を引く** -- `import { runTsubakiActor } from "std-actor"` が、
 親側の束でも content 側でも、同じ所を指す。実行時にどこから来るか(content の scope に
 lib.js が先に読まれる)は `external` の側の話で、resolve とは別。
 
-`node_modules/` は組み直しのあいだ**残す**(消すと `deno install` が毎回 33MB を置き直して、
-一周が 1.7 秒から 5 秒になる)。中身は `deno.lock` が決めているので、残しても混ざらない。
+`node_modules/` は組み直しのあいだ**残す**(消すと npm が毎回置き直して、一周が数秒のびる)。
+lock と package.json が前の回と同じなら入れ直さない。中身は `package-lock.json` が決める。
 
-## 2. actor を build する(`deno task build` = `build.ts`)
+## 2. actor を build する(`node build.ts`)
 
-`_stage/<name>/` で `mise exec -- deno install -q --frozen` のあと `mise exec -- deno task build`。actor ごとに:
+`_stage/<name>/` で `mise exec -- npm ci`(dep があれば `npm install`)のあと `mise exec -- node build.ts`。actor ごとに:
 
-1. `<actor>/actor.ts` を Deno で import して `meta`(id、version、namespace、matches、runAt)と `parent` のメソッド名を読む。
+1. `<actor>/actor.ts` を rolldown で一枚の .mjs に束ねて(JSX と dep の .ts のため)Node で import し、 `meta`(id、version、namespace、matches、runAt)と `parent` のメソッド名を読む。
 2. `_dist/<actor>/` に生成する(Firefox 自身の about:newtab add-on と同じ形。xpi は入れ物、ページへの道は JSWindowActor):
    - `manifest.json`: MV2、`browser_specific_settings.gecko.id = meta.id`、`version = meta.version`、`hidden: true`。それだけ
      (content_scripts も experiment_apis も background も無い。stock Firefox では about:* に content script が入らないため。
@@ -81,7 +80,7 @@ lib.js が先に読まれる)は `external` の側の話で、resolve とは別�
 
 ## 4. 確かめる(固める前)
 
-- `.js` `.mjs` は `deno check --quiet`(parse できるか)。`.json` は `JSON.parse`。
+- `.js` `.mjs` は `node --check`(parse できるか)。`.json` は `JSON.parse`。
 - minify 禁止: JS の一行が 400 文字を超えていたら止める。
 
 ## 5. 固める(zip)

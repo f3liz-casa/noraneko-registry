@@ -66,7 +66,7 @@ export const content = defineContent<typeof parent>((parent, ctx) => {
 
 ## 約束
 
-- **module の top level は純粋に。** `Services` / `ChromeUtils` / `window` などは関数の中だけで触る。build が `meta` を読むために Deno で import するので、top level で触ると build が落ちる。
+- **module の top level は純粋に。** `Services` / `ChromeUtils` / `window` などは関数の中だけで触る。build が `meta` を読むために(rolldown で束ねてから)Node で import するので、top level で触ると build が落ちる。
 - **置くのは `ctx.io` と `mount` を通す。** `import { h, mount } from "std"`。host を置いて preact で描く。外したとき、置いたものは自分で戻る([LAYERS](LAYERS.md))。`_shared/` は tooling のもので、drop から足せない。CSS は文字列で持って `ctx.io.style`。
 - **読める形で。** build は minify しないし、一行 400 字を超える JS があれば断る。preact は `std` から来る(drop に同梱されない)。他の依存を持ち込むなら、library drop にするか、その source を自分の src に写す(vendored で見える形)。
 - **短く。** DOM を触るのは JS で間違いないけれど、JS の分量は最小に。大きい logic は将来 WASM(`.tsubaki`)に分ける絵。

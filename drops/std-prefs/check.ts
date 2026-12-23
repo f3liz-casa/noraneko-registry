@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //
-// 走らせてみる:  mise exec -- deno run -A drops/std-prefs/check.ts
+// 走らせてみる:  mise exec -- node drops/std-prefs/check.ts
 //
 // Firefox の外で確かめられるのはここまで: about:config を Map で真似て、
 // 既定値・書き・戻し・引っ越し・外からの変更が signal に届くところまでを見る。
@@ -42,6 +42,14 @@ const write = (name: string, v: V) => {
 };
 
 // Services が居てから読む(module の頭で default branch に触るので)
+// lib は `std-preact-xul` を名前で引く。ここでは隣の drop の source を指す(組むときは _deps/ が同じ役)。
+// preact と @preact/signals-core は registry の root の package.json(devDependencies、kit と同じ版)から来る
+const { registerHooks } = await import("node:module");
+const stdPreactXul = new URL("../std-preact-xul/src/lib/index.ts", import.meta.url).href;
+registerHooks({
+  resolve: (specifier, context, next) =>
+    specifier === "std-preact-xul" ? { url: stdPreactXul, shortCircuit: true } : next(specifier, context),
+});
 const { adoptPref, definePrefs, pref, watchPrefs } = await import("./src/lib/index.ts");
 
 const io = {
@@ -114,4 +122,4 @@ fire("noraneko.check.positionStart");
 ok("about:config で型を取り違えられても既定で立つ", prefs.positionStart.value, false);
 
 console.log(wrong === 0 ? "\nぜんぶ通った" : `\n${wrong} 個 転んだ`);
-if (wrong > 0) Deno.exit(1);
+if (wrong > 0) process.exit(1);
